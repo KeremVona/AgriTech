@@ -1,12 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { LeafMark } from '../Landing/primitives.tsx';
-
-const APP_LINKS = [
-  { to: '/map', label: 'Field map', short: 'Map' },
-  { to: '/diagnostics', label: 'Leaf diagnostics', short: 'Diagnose' },
-  { to: '/disease-progression', label: 'Disease progression', short: 'Progression' },
-  { to: '/blog', label: 'Blog', short: 'Blog' },
-] as const;
+import { APP_LINKS } from './appLinks.ts';
 
 /** Notion-style top bar shared by the app pages: logo home link + main sections. */
 export function AppHeader() {

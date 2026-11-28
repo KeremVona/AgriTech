@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { BLOG_POSTS } from '../content/blogPosts.ts';
 import { allTags } from '../utils/blogPosts.ts';
 import { AppHeader } from '../components/ui/AppHeader.tsx';
@@ -19,9 +19,7 @@ export function BlogIndexPage() {
   const posts = activeTag ? BLOG_POSTS.filter((post) => post.tags.includes(activeTag)) : BLOG_POSTS;
   const [featured, ...rest] = posts;
 
-  useEffect(() => {
-    document.title = 'Blog · AgriTech';
-  }, []);
+  usePageTitle('Blog');
 
   return (
     <div className="ui-page min-h-screen antialiased">

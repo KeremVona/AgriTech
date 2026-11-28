@@ -13,6 +13,7 @@ import {
   StepStrip,
 } from "../components/Diagnostics";
 import { AppHeader } from "../components/ui/AppHeader";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { validateLeafImage } from "../utils/imageValidation";
 import {
   classifyLeafImage,
@@ -21,6 +22,7 @@ import {
 } from "../services/diagnosticsService";
 
 export const LeafDiagnosticsPage: React.FC = () => {
+  usePageTitle("Scan a leaf");
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
   const [uiState, setUiState] = useState<DiagnosticUIState>("IDLE");
   const [verdict, setVerdict] = useState<DiagnosticPrediction | null>(null);

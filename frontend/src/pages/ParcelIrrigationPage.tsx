@@ -9,6 +9,7 @@ import { ParcelTelemetryChart } from '../components/Irrigation/ParcelTelemetryCh
 import { AppHeader } from '../components/ui/AppHeader.tsx';
 import { SampleTag } from '../components/Irrigation/SampleTag.tsx';
 import { useNow } from '../hooks/useNow.ts';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { usePolledResource } from '../hooks/usePolledResource.ts';
 import type { SampleHints } from '../services/irrigationSampleData.ts';
 import { fetchTelemetry, fetchWaterBudget } from '../services/irrigationService.ts';
@@ -36,6 +37,8 @@ function PageFrame({ children }: { children: ReactNode }) {
 }
 
 function CenteredNotice({ title, body }: { title: string; body: string }) {
+  usePageTitle(title);
+
   return (
     <PageFrame>
       <main id="main" className="mx-auto max-w-xl px-4 py-16">
@@ -106,6 +109,7 @@ function WaterDashboard({ parcelId, config, hints, hintsKey }: {
   const data = budget.data?.data ?? null;
   const parcelName = data?.parcelName ?? hints.parcelName ?? 'Parcel';
   const subtitle = [data?.cropName ?? hints.cropName, data?.soilProfileName ?? hints.soilProfileId].filter(Boolean).join(' · ');
+  usePageTitle(`${parcelName} · Water`);
 
   if (config.mode === 'api' && budget.data === null && budget.error?.includes('HTTP 404')) {
     return <CenteredNotice title="Parcel not found" body="The irrigation service has no parcel with this id." />;
