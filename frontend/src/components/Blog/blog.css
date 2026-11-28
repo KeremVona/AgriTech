@@ -29,6 +29,34 @@
   margin-top: 0.6em;
 }
 
+/* Linked sections land below the sticky header. */
+.blog-prose :is(h2, h3) {
+  scroll-margin-top: 80px;
+}
+
+.blog-prose .blog-anchor {
+  margin-left: 0.35em;
+  color: var(--color-ui-ink-3);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.blog-prose :is(h2, h3):hover .blog-anchor,
+.blog-prose .blog-anchor:focus-visible {
+  opacity: 1;
+}
+
+.blog-prose .blog-anchor:hover {
+  color: var(--color-ui-accent-hover);
+}
+
+/* Thin bar under the header that fills as you read. */
+.blog-progress {
+  transform-origin: left center;
+  transform: scaleX(var(--blog-progress, 0));
+}
+
 .blog-prose strong {
   font-weight: 600;
 }

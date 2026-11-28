@@ -30,12 +30,12 @@ function CropCard({ crop }: { crop: Crop }) {
       <div className="relative flex h-40 items-center justify-center bg-ui-warm">
         {crop.images ? (
           <>
-            <img src={crop.images.healthy} alt="" loading="lazy" className="h-32 w-32 object-contain transition-opacity duration-300 group-hover:opacity-0" />
+            <img src={crop.images.healthy} alt="" loading="lazy" className="h-32 w-32 object-contain mix-blend-multiply transition-opacity duration-300 group-hover:opacity-0" />
             <img
               src={crop.images.severe}
               alt=""
               loading="lazy"
-              className="absolute h-32 w-32 object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              className="absolute h-32 w-32 object-contain opacity-0 mix-blend-multiply transition-opacity duration-300 group-hover:opacity-100"
             />
           </>
         ) : (

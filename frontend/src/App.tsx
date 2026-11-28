@@ -1,26 +1,30 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LandingPage } from './pages/LandingPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PageLoader } from './components/ui/PageLoader';
+import { ScrollToTop } from './components/ui/ScrollToTop';
 
 const FieldMapPage = lazy(() => import('./pages/FieldMapPage').then((module) => ({ default: module.FieldMapPage })));
 const DiseaseProgressionPage = lazy(() => import('./pages/DiseaseProgressionPage').then((module) => ({ default: module.DiseaseProgressionPage })));
-const progressionRoute = <Suspense fallback={<div className="p-6 text-ag-ink" role="status">Loading disease progression studio…</div>}><DiseaseProgressionPage /></Suspense>;
+const progressionRoute = <Suspense fallback={<PageLoader label="disease progression" />}><DiseaseProgressionPage /></Suspense>;
 
 const LeafDiagnosticsPage = lazy(() => import('./pages/LeafDiagnosticsPage').then((module) => ({ default: module.LeafDiagnosticsPage })));
-const diagnosticsRoute = <Suspense fallback={<div className="p-6 text-ag-ink" role="status">Loading leaf diagnostics…</div>}><LeafDiagnosticsPage /></Suspense>;
+const diagnosticsRoute = <Suspense fallback={<PageLoader label="leaf diagnostics" />}><LeafDiagnosticsPage /></Suspense>;
 
-const fieldMapRoute = <Suspense fallback={<div className="p-6 text-ag-ink" role="status">Loading field map…</div>}><FieldMapPage /></Suspense>;
+const fieldMapRoute = <Suspense fallback={<PageLoader label="field map" />}><FieldMapPage /></Suspense>;
 
 const ParcelIrrigationPage = lazy(() => import('./pages/ParcelIrrigationPage').then((module) => ({ default: module.ParcelIrrigationPage })));
-const parcelIrrigationRoute = <Suspense fallback={<div className="p-6 text-ag-ink" role="status">Loading water dashboard…</div>}><ParcelIrrigationPage /></Suspense>;
+const parcelIrrigationRoute = <Suspense fallback={<PageLoader label="water dashboard" />}><ParcelIrrigationPage /></Suspense>;
 
 const BlogIndexPage = lazy(() => import('./pages/BlogIndexPage').then((module) => ({ default: module.BlogIndexPage })));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage').then((module) => ({ default: module.BlogPostPage })));
-const blogFallback = <div className="p-6 text-ag-ink" role="status">Loading blog…</div>;
+const blogFallback = <PageLoader label="blog" />;
 
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         {/* Landing Page Route */}
         <Route path="/" element={<LandingPage />} />
@@ -46,8 +50,8 @@ function App() {
         <Route path="/blog" element={<Suspense fallback={blogFallback}><BlogIndexPage /></Suspense>} />
         <Route path="/blog/:slug" element={<Suspense fallback={blogFallback}><BlogPostPage /></Suspense>} />
 
-        {/* Fallback Route */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Unknown addresses get a real "not found" page */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

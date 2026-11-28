@@ -388,7 +388,7 @@ export interface MicroclimateDiagnostics {
   isThermalSuppressed: boolean;
   isHumiditySuppressed: boolean;
   isStalled: boolean;
-  statusLabel: 'Optimal Epidemic' | 'Favorable' | 'Slowed' | 'Critically Inhibited' | 'Stalled / Inactive';
+  statusLabel: 'Ideal for the disease' | 'Good for the disease' | 'Slowed down' | 'Barely spreading' | 'Not spreading';
   agronomicAlert?: string;
 }
 
@@ -457,26 +457,26 @@ export function evaluateMicroclimate(
   const isHumiditySuppressed = gRh < 0.15;
   const isStalled = composite <= 0.05;
 
-  let statusLabel: MicroclimateDiagnostics['statusLabel'] = 'Optimal Epidemic';
-  if (composite >= 0.8) statusLabel = 'Optimal Epidemic';
-  else if (composite >= 0.5) statusLabel = 'Favorable';
-  else if (composite >= 0.2) statusLabel = 'Slowed';
-  else if (composite > 0.05) statusLabel = 'Critically Inhibited';
-  else statusLabel = 'Stalled / Inactive';
+  let statusLabel: MicroclimateDiagnostics['statusLabel'] = 'Ideal for the disease';
+  if (composite >= 0.8) statusLabel = 'Ideal for the disease';
+  else if (composite >= 0.5) statusLabel = 'Good for the disease';
+  else if (composite >= 0.2) statusLabel = 'Slowed down';
+  else if (composite > 0.05) statusLabel = 'Barely spreading';
+  else statusLabel = 'Not spreading';
 
   let agronomicAlert: string | undefined;
   if (isStalled) {
     if (tempC >= profile.cardinals.max) {
-      agronomicAlert = `Thermal arrest: ambient temperature (${tempC.toFixed(1)}°C) exceeds lethal threshold (${profile.cardinals.max}°C). Pathogen development arrested.`;
+      agronomicAlert = `Too hot: above ${profile.cardinals.max}°C, ${profile.diseaseName.toLowerCase()} stops developing.`;
     } else if (tempC <= profile.cardinals.min) {
-      agronomicAlert = `Cold suppression: ambient temperature (${tempC.toFixed(1)}°C) is below minimum metabolic threshold (${profile.cardinals.min}°C).`;
+      agronomicAlert = `Too cold: below ${profile.cardinals.min}°C, ${profile.diseaseName.toLowerCase()} stops developing.`;
     } else if (humidityPct < profile.humidity.min) {
-      agronomicAlert = `Arid suppression: relative humidity (${humidityPct.toFixed(0)}%) is too dry for spore germination (requires ≥${profile.humidity.min}%).`;
+      agronomicAlert = `Too dry: spores need at least ${profile.humidity.min}% humidity to start an infection.`;
     } else {
-      agronomicAlert = `Environmental stall: combined thermal and humidity stressors inhibit disease progression.`;
+      agronomicAlert = `This mix of temperature and humidity stops the disease from spreading.`;
     }
   } else if (composite >= 0.85) {
-    agronomicAlert = `High epidemic risk: conditions are near optimal for rapid ${profile.diseaseName} proliferation.`;
+    agronomicAlert = `High risk: this weather is close to ideal for ${profile.diseaseName.toLowerCase()}, so it spreads fast.`;
   }
 
   return {

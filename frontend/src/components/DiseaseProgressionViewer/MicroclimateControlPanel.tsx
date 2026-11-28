@@ -91,7 +91,7 @@ export const MicroclimateControlPanel: React.FC<MicroclimateControlPanelProps> =
           </div>
         </div>
         <span
-          className={`rounded-full border px-3 py-1.5 text-sm font-medium ${getStatusBadgeStyle()}`}
+          className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium ${getStatusBadgeStyle()}`}
         >
           {diagnostics.statusLabel}
         </span>
@@ -185,7 +185,7 @@ export const MicroclimateControlPanel: React.FC<MicroclimateControlPanelProps> =
       {/* Sliders */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-2 rounded-xl border border-ui-line bg-ui-warm p-3.5">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
             <span className="text-sm font-medium text-ui-ink">Temperature</span>
             <span className="text-xl font-semibold tabular-nums text-ui-ink">{temperature.toFixed(1)}°C</span>
           </div>
@@ -199,7 +199,7 @@ export const MicroclimateControlPanel: React.FC<MicroclimateControlPanelProps> =
             className="h-6 w-full cursor-pointer accent-[var(--color-ui-accent)] focus-visible:outline-2 focus-visible:outline-ui-accent"
             aria-label="Ambient Temperature (°C)"
           />
-          <div className="flex justify-between text-xs tabular-nums text-ui-ink-3">
+          <div className="flex justify-between gap-2 whitespace-nowrap text-xs tabular-nums text-ui-ink-3">
             <span>0°C</span>
             <span>Best {profile.cardinals.opt}°C</span>
             <span>45°C</span>
@@ -207,7 +207,7 @@ export const MicroclimateControlPanel: React.FC<MicroclimateControlPanelProps> =
         </div>
 
         <div className="space-y-2 rounded-xl border border-ui-line bg-ui-warm p-3.5">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
             <span className="text-sm font-medium text-ui-ink">Humidity</span>
             <span className="text-xl font-semibold tabular-nums text-ui-ink">{humidity.toFixed(0)}%</span>
           </div>
@@ -221,9 +221,9 @@ export const MicroclimateControlPanel: React.FC<MicroclimateControlPanelProps> =
             className="h-6 w-full cursor-pointer accent-[var(--color-ui-accent)] focus-visible:outline-2 focus-visible:outline-ui-accent"
             aria-label="Relative Humidity (%)"
           />
-          <div className="flex justify-between text-xs tabular-nums text-ui-ink-3">
+          <div className="flex justify-between gap-2 whitespace-nowrap text-xs tabular-nums text-ui-ink-3">
             <span>20%</span>
-            <span className="text-amber-700">Risky above {profile.humidity.crit}%</span>
+            <span className="text-amber-700">Risky {profile.humidity.crit}%+</span>
             <span>100%</span>
           </div>
         </div>

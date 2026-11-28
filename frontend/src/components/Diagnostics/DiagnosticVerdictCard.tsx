@@ -203,26 +203,26 @@ Risk factors: ${advisory?.environmentalRiskFactors || 'Standard conditions.'}`;
       )}
 
       {/* 5. Actions */}
-      <footer className="flex flex-col gap-3 border-t border-ui-line p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <p className="text-xs text-ui-ink-3" title={advisory?.llmModel ? `Model: ${advisory.llmModel}` : undefined}>
-          {advisory?.source ? SOURCE_LABEL[advisory.source] : 'Advice: built-in knowledge base'}
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          {progressionCrop && (
-            <Link to={progressionPath(progressionCrop)} className={BUTTON.outline}>
-              See how it develops
-            </Link>
-          )}
-          <button type="button" onClick={handleCopySummary} className={BUTTON.outline}>
-            <CopyIcon className="h-4 w-4" />
-            {copied ? 'Copied' : 'Copy summary'}
-          </button>
-          <span role="status" className="sr-only">{copied ? 'Summary copied' : ''}</span>
-          <button type="button" onClick={isRescan ? onRetake : onNewScan} className={BUTTON.dark}>
+      <footer className="space-y-3 border-t border-ui-line p-5 sm:p-6">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={isRescan ? onRetake : onNewScan} className={`${BUTTON.dark} grow sm:grow-0`}>
             <CameraIcon className="h-[18px] w-[18px]" />
             {isRescan ? 'Retake photo' : 'Scan another leaf'}
           </button>
+          {progressionCrop && (
+            <Link to={progressionPath(progressionCrop)} className={`${BUTTON.outline} grow sm:grow-0`}>
+              See how it develops
+            </Link>
+          )}
+          <button type="button" onClick={handleCopySummary} className={`${BUTTON.outline} grow sm:grow-0`}>
+            {copied ? <CheckCircleIcon className="h-4 w-4 text-ui-accent" /> : <CopyIcon className="h-4 w-4" />}
+            {copied ? 'Copied' : 'Copy summary'}
+          </button>
+          <span role="status" className="sr-only">{copied ? 'Summary copied' : ''}</span>
         </div>
+        <p className="text-xs text-ui-ink-3" title={advisory?.llmModel ? `Model: ${advisory.llmModel}` : undefined}>
+          {advisory?.source ? SOURCE_LABEL[advisory.source] : 'Advice: built-in knowledge base'}
+        </p>
       </footer>
     </article>
   );

@@ -5,6 +5,7 @@ import { DiseaseProgressionViewer } from '../components/DiseaseProgressionViewer
 import { CompactCropSelectorRail } from '../components/DiseaseProgressionViewer/CompactCropSelectorRail.tsx';
 import { DEFAULT_CROP_SPECIMENS } from '../components/DiseaseProgressionViewer/types.ts';
 import { AppHeader } from '../components/ui/AppHeader.tsx';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { isScanDetectable, readProgressionCrop } from '../utils/progressionLinks.ts';
 
 const HOW_IT_WORKS = [
@@ -14,6 +15,7 @@ const HOW_IT_WORKS = [
 ] as const;
 
 export function DiseaseProgressionPage() {
+  usePageTitle('Disease progression');
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCrop, setSelectedCrop] = useState<SupportedCropId>(() => readProgressionCrop(`?${searchParams.toString()}`) ?? 'tomato');
   const selectCrop = (cropId: SupportedCropId) => {

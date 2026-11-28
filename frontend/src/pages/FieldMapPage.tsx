@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { LeafMark } from '../components/Landing/primitives.tsx';
+import { APP_LINKS } from '../components/ui/appLinks.ts';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { FarmMapContainer } from '../components/FarmMap/FarmMapContainer.tsx';
 import { ParcelMetadataDrawer } from '../components/FarmMap/ParcelMetadataDrawer.tsx';
 import { useFarmMapData } from '../hooks/useFarmMapData.ts';
@@ -29,12 +31,6 @@ import {
 import type { FarmMapConfig } from '../utils/farmMapPage.ts';
 import { calculateParcelMetrics } from '../utils/parcelTopology.ts';
 import './fieldMapPage.css';
-
-const APP_LINKS = [
-  { to: '/map', label: 'Field map' },
-  { to: '/diagnostics', label: 'Leaf diagnostics' },
-  { to: '/disease-progression', label: 'Disease progression' },
-] as const;
 
 const configuration = resolveFarmMapConfig({
   VITE_GIS_API_BASE_URL: import.meta.env.VITE_GIS_API_BASE_URL,
@@ -66,6 +62,7 @@ function FieldMapView({
   const { fieldId } = useParams<{ fieldId: string }>();
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDetailsElement>(null);
+  usePageTitle('Field map');
 
   // Vector drawing & spatial CRUD state machine for TODO-208 and TODO-209
   const [drawnParcels, setDrawnParcels] = useState<GeoJSON.Feature<GeoJSON.Polygon>[]>([]);
@@ -578,8 +575,11 @@ function FieldMapView({
             {data?.source === 'sample' && <p className="ag-field-map-sample-info">Fictional demonstration parcels in rural Türkiye. Remote imagery requires a network connection.</p>}
             <nav aria-label="Pages">
               <Link to="/">Home</Link>
-              <Link to="/diagnostics">Leaf diagnostics</Link>
-              <Link to="/disease-progression">Disease progression</Link>
+              {APP_LINKS.filter((link) => link.to !== '/map').map((link) => (
+                <Link key={link.to} to={link.to}>
+                  {link.label}
+                </Link>
+              ))}
             </nav>
           </div>
         </details>

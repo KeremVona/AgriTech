@@ -30,6 +30,36 @@ function resolveAreaHa(storedHa: number, feature: GeoJSON.Feature | null | undef
   }
 }
 
+/** A label needs about this much room; narrower parcels show the dot instead, so labels don't pile up. */
+const LABEL_MIN_WIDTH_PX = 120;
+
+/** On-screen width (px) of a parcel's outline at the current zoom; Infinity when it can't be measured. */
+function screenWidthPx(map: L.Map, feature: GeoJSON.Feature | null | undefined): number {
+  const geometry = feature?.geometry;
+  if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon')) return Infinity;
+  const outerRings = geometry.type === 'Polygon' ? [geometry.coordinates[0]] : geometry.coordinates.map((polygon) => polygon[0]);
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  for (const ring of outerRings) {
+    for (const [lng, lat] of ring ?? []) {
+      minLng = Math.min(minLng, lng);
+      maxLng = Math.max(maxLng, lng);
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+    }
+  }
+  if (!Number.isFinite(minLng) || !Number.isFinite(minLat)) return Infinity;
+  try {
+    const west = map.latLngToContainerPoint([(minLat + maxLat) / 2, minLng]);
+    const east = map.latLngToContainerPoint([(minLat + maxLat) / 2, maxLng]);
+    return Math.abs(east.x - west.x);
+  } catch {
+    return Infinity;
+  }
+}
+
 export interface ParcelCentroidLabelsLayerProps {
   collection: ParcelFeatureCollection;
   selectedParcelId?: string | number | null;
@@ -53,6 +83,8 @@ function escapeHtml(str: unknown): string {
  * - Zoom >= 14: Expanded micro-badge (.ag-parcel-tooltip) showing crop color dot,
  *   name • crop, and areaHa • soil texture.
  * - Zoom < 14: Collapsed dot badge (.ag-parcel-dot-badge) indicating spatial parcel center.
+ * - A parcel narrower on screen than LABEL_MIN_WIDTH_PX also gets the dot (unless selected),
+ *   so neighbouring labels don't overlap on small screens.
  */
 export function ParcelCentroidLabelsLayer({
   collection,
@@ -114,12 +146,14 @@ export function ParcelCentroidLabelsLayer({
           String(selectedParcelId) === String(item.id);
 
         const cropColor = isSelected ? item.palette.selected : item.palette.stroke;
+        const showLabel =
+          isExpanded && (isSelected || screenWidthPx(map, item.feature as GeoJSON.Feature | undefined) >= LABEL_MIN_WIDTH_PX);
 
         const areaHa = resolveAreaHa(item.areaHa, item.feature as GeoJSON.Feature | undefined);
         const title = item.cropName === 'Unassigned' ? item.name : `${item.name} · ${item.cropName}`;
         const subtitle = item.soilName === 'Unspecified' ? `${areaHa.toFixed(2)} ha` : `${areaHa.toFixed(2)} ha · ${item.soilName}`;
 
-        const html = isExpanded
+        const html = showLabel
           ? `<div class="ag-parcel-tooltip ${isSelected ? 'ag-parcel-tooltip-selected' : ''}" role="tooltip">` +
             `<div class="ag-parcel-tooltip-header">` +
             `<span class="ag-parcel-crop-dot w-2 h-2 rounded-full inline-block" style="background-color: ${cropColor};"></span>` +
@@ -132,8 +166,8 @@ export function ParcelCentroidLabelsLayer({
         const icon = L.divIcon({
           className: 'ag-parcel-div-icon',
           html,
-          iconSize: isExpanded ? undefined : [10, 10],
-          iconAnchor: isExpanded ? undefined : [5, 5],
+          iconSize: showLabel ? undefined : [10, 10],
+          iconAnchor: showLabel ? undefined : [5, 5],
         });
 
         return (
