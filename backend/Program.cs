@@ -69,6 +69,41 @@ builder.Services.AddSingleton<MqttClientService>();
 builder.Services.AddSingleton<IMqttClientService>(sp => sp.GetRequiredService<MqttClientService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MqttClientService>());
 
+// BACK-305: Virtual Soil Sensor Telemetry Simulator (Diurnal Physics, Hourly ETc Decay & Mosquitto Publisher)
+builder.Services.AddOptions<SoilSimulatorOptions>()
+    .Bind(builder.Configuration.GetSection(SoilSimulatorOptions.SectionName))
+    .Validate(opts =>
+        !opts.Enabled ||
+        (opts.SimulatedTickMinutes is >= SoilSimulatorOptions.MinSimulatedTickMinutes and <= SoilSimulatorOptions.MaxSimulatedTickMinutes &&
+         opts.RealTickIntervalMs >= 50 &&
+         opts.InitialDelaySeconds >= 0 &&
+         opts.ParcelRefreshIntervalTicks >= 1 &&
+         !string.IsNullOrWhiteSpace(opts.MqttHost) &&
+         opts.MqttPort is >= 1 and <= 65535 &&
+         !string.IsNullOrWhiteSpace(opts.ClientId) &&
+         opts.ReconnectInitialDelaySeconds >= 1 &&
+         opts.ReconnectMaxDelaySeconds >= opts.ReconnectInitialDelaySeconds &&
+         opts.SolarDayStartHour >= 0.0 &&
+         opts.SolarDayEndHour <= 24.0 &&
+         opts.SolarDayEndHour > opts.SolarDayStartHour &&
+         opts.DefaultTempMaxC >= opts.DefaultTempMinC &&
+         opts.DefaultDailyEt0Mm >= 0m &&
+         opts.DefaultRootDepthMeters > 0m &&
+         opts.InitialAvailableWaterFraction is > 0m and <= 1.0m &&
+         opts.InitialBatteryVoltage >= opts.MinBatteryVoltage &&
+         opts.InitialBatteryVoltage <= 9.99m &&
+         opts.MinBatteryVoltage > 0m &&
+         opts.BatteryDischargeVoltsPerDay >= 0m &&
+         opts.BatteryTxDrawVoltsPerPacket >= 0m),
+        "Invalid SoilSimulatorOptions configuration: verify SimulatedTickMinutes (5-60), RealTickIntervalMs (>=50), reconnect bounds, MQTT settings, solar window, and battery thresholds.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<ISoilPhysicsEngine, SoilPhysicsEngine>();
+builder.Services.AddSingleton<ISimulatorParcelSource, EfCoreSimulatorParcelSource>();
+builder.Services.AddSingleton<ISimulatorMqttPublisher, MosquittoTelemetryPublisher>();
+builder.Services.AddSingleton<SoilTelemetrySimulatorWorker>();
+builder.Services.AddSingleton<ISoilTelemetrySimulator>(sp => sp.GetRequiredService<SoilTelemetrySimulatorWorker>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<SoilTelemetrySimulatorWorker>());
+
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
 builder.Services.AddHttpClient<IGeminiAdvisoryClient, GeminiAdvisoryClient>(client =>
 {
