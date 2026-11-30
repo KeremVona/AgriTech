@@ -32,6 +32,12 @@ public interface ISimulatorMqttPublisher : IDisposable
     Task<bool> PublishTelemetryAsync(SensorTelemetryMessage telemetry, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Registers an asynchronous handler invoked whenever a valid ValveActuationCommand arrives on
+    /// agri/actuator/+/valve (BACK-306 virtual soil response loop). Dispose the handle to unregister.
+    /// </summary>
+    IDisposable RegisterValveCommandHandler(Func<ValveActuationCommand, CancellationToken, Task> handler);
+
+    /// <summary>
     /// Gracefully disconnects the simulator client from Mosquitto during host shutdown.
     /// </summary>
     Task DisconnectAsync(CancellationToken cancellationToken = default);

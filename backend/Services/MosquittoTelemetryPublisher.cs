@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Collections.Concurrent;
 using AgriTech.Api.Configuration;
 using AgriTech.Api.Messaging;
 using Microsoft.Extensions.Options;
@@ -9,7 +11,8 @@ namespace AgriTech.Api.Services;
 
 /// <summary>
 /// MQTTnet v5 publisher pushing virtual soil sensor telemetry packets directly to Eclipse Mosquitto
-/// on topic agri/telemetry/{parcelId} using the least-privilege 'agritech_simulator' credentials (BACK-305).
+/// on topic agri/telemetry/{parcelId} using the least-privilege 'agritech_simulator' credentials (BACK-305),
+/// and subscribing to agri/actuator/+/valve for the virtual soil moisture rebound loop (BACK-306).
 /// Reuses a single long-lived MQTT TCP connection across 24-hour+ simulation loops to avoid socket/memory leaks.
 /// </summary>
 public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
@@ -18,6 +21,7 @@ public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
     private readonly ILogger<MosquittoTelemetryPublisher> _logger;
     private readonly IMqttClient _mqttClient;
     private readonly SemaphoreSlim _connectLock = new(1, 1);
+    private readonly ConcurrentDictionary<Guid, Func<ValveActuationCommand, CancellationToken, Task>> _valveHandlers = new();
 
     private long _publishedPacketCount;
     private int _consecutiveFailures;
@@ -40,6 +44,8 @@ public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
         _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _mqttClient = mqttClient ?? throw new ArgumentNullException(nameof(mqttClient));
+
+        _mqttClient.ApplicationMessageReceivedAsync += HandleValveMessageReceivedAsync;
     }
 
     /// <inheritdoc />
@@ -138,11 +144,30 @@ public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
                 return false;
             }
 
+            // Subscribe to agri/actuator/+/valve (permitted by acl.conf for agritech_simulator) for BACK-306 soil rebound loop
+            var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
+                .WithTopicFilter(f => f
+                    .WithTopic(MqttTopics.ActuatorValveWildcard)
+                    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce))
+                .Build();
+            var subResult = await _mqttClient.SubscribeAsync(subscribeOptions, cancellationToken);
+            var granted = subResult.Items.FirstOrDefault()?.ResultCode;
+            bool subscribed = granted is MqttClientSubscribeResultCode.GrantedQoS0
+                or MqttClientSubscribeResultCode.GrantedQoS1
+                or MqttClientSubscribeResultCode.GrantedQoS2;
+
+            if (!subscribed)
+            {
+                await TryDisconnectQuietlyAsync();
+                ScheduleReconnectBackoff($"Broker rejected simulator valve subscription to '{MqttTopics.ActuatorValveWildcard}' (ResultCode={granted})");
+                return false;
+            }
+
             Interlocked.Exchange(ref _consecutiveFailures, 0);
             Interlocked.Exchange(ref _nextConnectAttemptUtcTicks, 0);
             _logger.LogInformation(
-                "Virtual soil simulator connected to Mosquitto {Host}:{Port} as ClientId='{ClientId}' (User='{User}').",
-                _options.MqttHost, _options.MqttPort, _options.ClientId, _options.Username);
+                "Virtual soil simulator connected to Mosquitto {Host}:{Port} as ClientId='{ClientId}' (User='{User}') and subscribed to '{ValveTopic}' (Granted={Granted}).",
+                _options.MqttHost, _options.MqttPort, _options.ClientId, _options.Username, MqttTopics.ActuatorValveWildcard, granted);
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -330,6 +355,79 @@ public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
         try { _connectLock.Release(); } catch (ObjectDisposedException) { }
     }
 
+    /// <inheritdoc />
+    public IDisposable RegisterValveCommandHandler(Func<ValveActuationCommand, CancellationToken, Task> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var id = Guid.NewGuid();
+        _valveHandlers[id] = handler;
+        return new ValveHandlerRegistration(_valveHandlers, id);
+    }
+
+    internal async Task HandleValveMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs args)
+    {
+        if (IsStopped())
+        {
+            return;
+        }
+
+        var topic = args.ApplicationMessage.Topic;
+        if (!MqttTopics.TryExtractParcelIdFromActuatorTopic(topic, out var topicParcelId))
+        {
+            return;
+        }
+
+        var payloadSeq = args.ApplicationMessage.Payload;
+        ValveActuationCommand? command;
+        bool parsed;
+        if (payloadSeq.IsEmpty)
+        {
+            parsed = false;
+            command = null;
+        }
+        else if (payloadSeq.IsSingleSegment)
+        {
+            parsed = MqttMessageSerializer.TryDeserialize(payloadSeq.FirstSpan, out command);
+        }
+        else
+        {
+            parsed = MqttMessageSerializer.TryDeserialize(payloadSeq.ToArray(), out command);
+        }
+
+        if (!parsed || command is null)
+        {
+            _logger.LogWarning("Malformed JSON valve actuation payload received on '{Topic}'.", topic);
+            return;
+        }
+
+        const int maxDurationSeconds = IrrigationSchedulingEngine.MaxDurationMinutes * 60;
+        if (command.ParcelId != topicParcelId ||
+            !ValveActionConstants.IsValid(command.Action) ||
+            command.DurationSeconds < 0 ||
+            command.DurationSeconds > maxDurationSeconds ||
+            command.TargetVolumeLiters < 0m ||
+            (string.Equals(command.Action, ValveActionConstants.TriggerOpen, StringComparison.Ordinal) &&
+             (command.EventId == Guid.Empty || command.DurationSeconds <= 0)))
+        {
+            _logger.LogWarning(
+                "Rejecting invalid valve command on '{Topic}': Parcel={PayloadParcelId} (topic={TopicParcelId}), Action='{Action}', Event={EventId}, Duration={Duration}s, Volume={Volume}L.",
+                topic, command.ParcelId, topicParcelId, command.Action, command.EventId, command.DurationSeconds, command.TargetVolumeLiters);
+            return;
+        }
+
+        foreach (var kvp in _valveHandlers)
+        {
+            try
+            {
+                await kvp.Value(command, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Simulator valve command handler {HandlerId} failed for parcel {ParcelId}.", kvp.Key, topicParcelId);
+            }
+        }
+    }
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -338,7 +436,24 @@ public sealed class MosquittoTelemetryPublisher : ISimulatorMqttPublisher
         }
 
         Interlocked.Exchange(ref _isShuttingDown, 1);
+        _mqttClient.ApplicationMessageReceivedAsync -= HandleValveMessageReceivedAsync;
         _mqttClient.Dispose();
         _connectLock.Dispose();
+    }
+
+    private sealed class ValveHandlerRegistration : IDisposable
+    {
+        private readonly ConcurrentDictionary<Guid, Func<ValveActuationCommand, CancellationToken, Task>> _handlers;
+        private readonly Guid _id;
+
+        public ValveHandlerRegistration(
+            ConcurrentDictionary<Guid, Func<ValveActuationCommand, CancellationToken, Task>> handlers,
+            Guid id)
+        {
+            _handlers = handlers;
+            _id = id;
+        }
+
+        public void Dispose() => _handlers.TryRemove(_id, out _);
     }
 }
