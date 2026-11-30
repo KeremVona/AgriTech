@@ -582,6 +582,7 @@ public class SoilTelemetrySimulatorTests
             Packets.Add(telemetry);
             return Task.FromResult(true);
         }
+        public IDisposable RegisterValveCommandHandler(Func<ValveActuationCommand, CancellationToken, Task> handler) => NoOpDisposable.Instance;
         public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public void Dispose() { }
     }
@@ -597,7 +598,14 @@ public class SoilTelemetrySimulatorTests
             Interlocked.Increment(ref _count);
             return Task.FromResult(true);
         }
+        public IDisposable RegisterValveCommandHandler(Func<ValveActuationCommand, CancellationToken, Task> handler) => NoOpDisposable.Instance;
         public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Dispose() { }
+    }
+
+    private sealed class NoOpDisposable : IDisposable
+    {
+        public static readonly NoOpDisposable Instance = new();
         public void Dispose() { }
     }
 
@@ -647,7 +655,12 @@ public class SoilTelemetrySimulatorTests
         }
 
         public Task<MqttClientSubscribeResult> SubscribeAsync(MqttClientSubscribeOptions options, CancellationToken cancellationToken = default)
-            => Task.FromResult(new MqttClientSubscribeResult(1, new List<MqttClientSubscribeResultItem>(), string.Empty, new List<MQTTnet.Packets.MqttUserProperty>()));
+        {
+            var items = options.TopicFilters
+                .Select(f => new MqttClientSubscribeResultItem(f, MqttClientSubscribeResultCode.GrantedQoS1))
+                .ToList();
+            return Task.FromResult(new MqttClientSubscribeResult(1, items, string.Empty, new List<MQTTnet.Packets.MqttUserProperty>()));
+        }
 
         public Task<MqttClientUnsubscribeResult> UnsubscribeAsync(MqttClientUnsubscribeOptions options, CancellationToken cancellationToken = default)
             => Task.FromResult(new MqttClientUnsubscribeResult(1, new List<MqttClientUnsubscribeResultItem>(), string.Empty, new List<MQTTnet.Packets.MqttUserProperty>()));
