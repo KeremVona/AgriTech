@@ -21,6 +21,11 @@ const BlogIndexPage = lazy(() => import('./pages/BlogIndexPage').then((module) =
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage').then((module) => ({ default: module.BlogPostPage })));
 const blogFallback = <PageLoader label="blog" />;
 
+const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
+const TermsPage = lazy(() => import('./pages/TermsPage').then((module) => ({ default: module.TermsPage })));
+const pageFallback = <PageLoader label="page" />;
+
 function App() {
   return (
     <BrowserRouter>
@@ -49,6 +54,11 @@ function App() {
         {/* Blog: one Markdown file per post in src/content/blog */}
         <Route path="/blog" element={<Suspense fallback={blogFallback}><BlogIndexPage /></Suspense>} />
         <Route path="/blog/:slug" element={<Suspense fallback={blogFallback}><BlogPostPage /></Suspense>} />
+
+        {/* About, privacy and terms */}
+        <Route path="/about" element={<Suspense fallback={pageFallback}><AboutPage /></Suspense>} />
+        <Route path="/privacy" element={<Suspense fallback={pageFallback}><PrivacyPage /></Suspense>} />
+        <Route path="/terms" element={<Suspense fallback={pageFallback}><TermsPage /></Suspense>} />
 
         {/* Unknown addresses get a real "not found" page */}
         <Route path="*" element={<NotFoundPage />} />

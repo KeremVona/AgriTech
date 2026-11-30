@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { LandingFooter } from '../components/Landing/LandingFooter.tsx';
 import type { RefObject } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
@@ -156,6 +157,7 @@ export function BlogPostPage() {
           </div>
         </main>
       )}
+      <LandingFooter />
     </div>
   );
 }

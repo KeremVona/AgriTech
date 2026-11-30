@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { LandingFooter } from '../components/Landing/LandingFooter.tsx';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { BLOG_POSTS } from '../content/blogPosts.ts';
 import { allTags } from '../utils/blogPosts.ts';
@@ -80,6 +81,7 @@ export function BlogIndexPage() {
           <p className="mt-16 rounded-2xl bg-ui-warm px-6 py-12 text-center text-ui-ink-2">No posts yet.</p>
         )}
       </main>
+      <LandingFooter />
     </div>
   );
 }

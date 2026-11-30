@@ -21,6 +21,7 @@ export const NAV_LINKS: readonly NavLink[] = [
   { label: 'How it works', href: '#how-it-works' },
   { label: 'Crops', href: '#crops' },
   { label: 'Blog', href: '/blog' },
+  { label: 'About', href: '/about' },
 ];
 
 export const PRIMARY_CTA = { label: 'Open the field map', to: '/map' } as const;
@@ -84,7 +85,9 @@ export interface FlowStep {
 export interface FlowSection {
   id: string;
   title: string;
-  /** Inputs are stacked in one column before the hub. */
+  /** One line under the title. */
+  subtitle?: string;
+  /** Inputs come before the hub in the "under the hood" row. */
   inputs: readonly FlowStep[];
   hub: FlowStep;
   outputs: readonly FlowStep[];
@@ -94,6 +97,7 @@ export interface FlowSection {
 export const DIAGNOSIS_FLOW: FlowSection = {
   id: 'how-it-works',
   title: 'From one photo to a treatment plan.',
+  subtitle: 'Point a phone at one leaf. A model trained on 250,000 photos names the disease and says what to do today.',
   inputs: [{ title: 'Leaf photo', detail: 'From a phone or an upload' }],
   hub: { title: 'Plant ML model', detail: '7 crops, healthy or diseased' },
   outputs: [
@@ -110,6 +114,7 @@ export const DIAGNOSIS_FLOW: FlowSection = {
 export const IRRIGATION_FLOW: FlowSection = {
   id: 'irrigation',
   title: 'Water only when the soil asks.',
+  subtitle: 'Sensors, weather and the crop’s stage feed one water balance. The valve opens at the right moment, not on a timer.',
   inputs: [
     { title: 'Weather', detail: 'Daily forecast from Open-Meteo' },
     { title: 'Soil sensors', detail: 'Moisture readings (simulated)' },
@@ -182,8 +187,16 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     title: 'Project',
     links: [
+      { label: 'About us', href: '/about' },
       { label: 'Blog', href: '/blog' },
       { label: 'GitHub repository', href: REPOSITORY_URL, external: true },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms of use', href: '/terms' },
     ],
   },
 ];
