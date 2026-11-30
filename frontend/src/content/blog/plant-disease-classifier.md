@@ -2,6 +2,7 @@
 title: "Teaching a Model to Diagnose Plant Diseases from One Photo"
 description: "What I learned building a crop and disease classifier for my graduation project: what worked, what didn't, and how good it really is."
 date: 2026-10-30
+authors: [Kerem Can Baş, Abdulvahap Akdağ]
 tags: [machine learning, computer vision, agriculture, deep learning]
 draft: true
 ---

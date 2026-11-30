@@ -24,7 +24,7 @@ title: "Post title"            # required (falls back to the first # heading)
 description: "One sentence."   # shown on cards and under the title
 date: 2026-10-30               # required, YYYY-MM-DD; newest first
 tags: [machine learning, agriculture]   # first tag is the card label
-author: "Name"                 # optional
+authors: [First Last, Second Person]   # optional; `author: "Name"` also works
 cover: /blog/my-cover.webp     # optional image in public/blog/; a plain tile is drawn otherwise
 draft: true                    # optional; shown in dev with a "Draft" badge, hidden in production builds
 ---

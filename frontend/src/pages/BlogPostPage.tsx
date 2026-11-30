@@ -7,6 +7,7 @@ import { formatPostDate } from '../utils/blogPosts.ts';
 import { AppHeader } from '../components/ui/AppHeader.tsx';
 import { MarkdownBody } from '../components/Blog/MarkdownBody.tsx';
 import { PostCard, PostCover } from '../components/Blog/PostCard.tsx';
+import { AuthorLine } from '../components/Blog/AuthorLine.tsx';
 
 const BACK_LINK =
   'inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm text-ui-ink-2 hover:text-ui-ink focus-visible:outline-2 focus-visible:outline-ui-accent';
@@ -102,9 +103,9 @@ export function BlogPostPage() {
                 {post.title}
               </h1>
               {post.description && <p className="mt-4 text-[19px] leading-relaxed text-ui-ink-2">{post.description}</p>}
-              {(post.author || post.tags.length > 0) && (
-                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ui-line pb-6">
-                  {post.author && <p className="text-sm font-medium text-ui-ink">By {post.author}</p>}
+              {(post.authors.length > 0 || post.tags.length > 0) && (
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-ui-line pb-6">
+                  {post.authors.length > 0 && <AuthorLine authors={post.authors} size="md" />}
                   {post.tags.length > 0 && (
                     <ul role="list" aria-label="Topics" className="flex flex-wrap gap-1.5">
                       {post.tags.map((tag) => (
