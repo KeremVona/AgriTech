@@ -316,6 +316,12 @@ public class AgriTechDbContext : DbContext
             entity.HasIndex(e => e.ParcelId)
                   .HasDatabaseName("idx_irrigation_events_parcel_id");
 
+            // Partial unique index guaranteeing at most one IN_PROGRESS valve actuation per parcel (BACK-306)
+            entity.HasIndex(e => e.ParcelId)
+                  .IsUnique()
+                  .HasFilter("status = 'IN_PROGRESS'")
+                  .HasDatabaseName("uq_irrigation_events_one_active_per_parcel");
+
             entity.HasOne(e => e.Parcel)
                   .WithMany(p => p.IrrigationEvents)
                   .HasForeignKey(e => e.ParcelId)
