@@ -12,10 +12,11 @@ public sealed record SimulatedParcelSnapshotDto(
     decimal AmbientHumidityPct,
     decimal BatteryVoltage,
     decimal LastTickEtcMm,
-    DateTimeOffset LastSimulatedAtUtc);
+    DateTimeOffset LastSimulatedAtUtc,
+    bool IsValveActive = false);
 
 /// <summary>
-/// Diagnostic status snapshot for the Virtual Soil Sensor Telemetry Simulator (BACK-305).
+/// Diagnostic status snapshot for the Virtual Soil Sensor Telemetry Simulator (BACK-305 / BACK-306).
 /// </summary>
 public sealed record SimulatorStatusDto(
     bool Enabled,
@@ -28,7 +29,8 @@ public sealed record SimulatorStatusDto(
     long TotalTicksExecuted,
     long TotalPacketsPublished,
     long TotalPublishFailures,
-    IReadOnlyList<SimulatedParcelSnapshotDto> Parcels);
+    IReadOnlyList<SimulatedParcelSnapshotDto> Parcels,
+    int ActiveValveCount = 0);
 
 /// <summary>
 /// Summary returned by a single executed simulation tick.
@@ -59,7 +61,18 @@ public interface ISoilTelemetrySimulator
 
     /// <summary>
     /// Queues an irrigation water depth addition (mm) to be applied on the next simulation tick for a parcel.
-    /// Enables TODO-306 valve actuation events to progressively rebound virtual soil moisture toward Field Capacity.
+    /// Enables BACK-306 valve actuation events to progressively rebound virtual soil moisture toward Field Capacity.
     /// </summary>
     bool QueueIrrigationRebound(Guid parcelId, decimal waterDepthMm);
+
+    /// <summary>
+    /// Activates an ongoing virtual valve watering session on a parcel upon receiving VALVE_TRIGGER_OPEN over MQTT (BACK-306).
+    /// Subsequent simulator ticks progressively increase parcel soil moisture back toward Field Capacity.
+    /// </summary>
+    bool StartValveActuation(Guid parcelId, Guid eventId, int durationSeconds, decimal targetVolumeLiters);
+
+    /// <summary>
+    /// Stops an active virtual valve watering session on a parcel upon receiving VALVE_TRIGGER_CLOSE over MQTT (BACK-306).
+    /// </summary>
+    bool StopValveActuation(Guid parcelId, Guid? eventId = null);
 }
