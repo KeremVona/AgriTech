@@ -21,7 +21,9 @@ public sealed record SimulatedParcelContext(
     decimal TempMinC,
     decimal TempMaxC,
     decimal MeanAmbientHumidityPct,
-    decimal? LastObservedMoisturePct);
+    decimal? LastObservedMoisturePct,
+    decimal AreaHectares = 1.0m,
+    decimal IrrigationEfficiency = 0.88m);
 
 /// <summary>
 /// Abstraction that supplies active parcel simulation contexts to SoilTelemetrySimulatorWorker

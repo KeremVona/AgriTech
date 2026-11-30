@@ -67,7 +67,29 @@ builder.Services.AddOptions<MqttOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<MqttClientService>();
 builder.Services.AddSingleton<IMqttClientService>(sp => sp.GetRequiredService<MqttClientService>());
+
+// BACK-306: Register TelemetryIngestionWorker BEFORE MqttClientService & Simulator so handlers attach
+// prior to persistent QoS 1 replay on startup and drain cleanly AFTER publishers stop on shutdown.
+builder.Services.AddOptions<TelemetryIngestionOptions>()
+    .Bind(builder.Configuration.GetSection(TelemetryIngestionOptions.SectionName))
+    .Validate(opts =>
+        opts.ChannelCapacity is >= 64 and <= 100_000 &&
+        opts.MaxBatchSize is >= 1 and <= 512 &&
+        opts.BatchFlushWindowMs is >= 0 and <= 1000 &&
+        opts.ValvePollIntervalMs is >= 100 and <= 60_000 &&
+        double.IsFinite(opts.ValveDurationAccelerationFactor) &&
+        opts.ValveDurationAccelerationFactor is >= 0.01 and <= 3600.0 &&
+        opts.MaxNodeCacheEntries is >= 64 and <= 100_000,
+        "Invalid TelemetryIngestionOptions configuration: verify ChannelCapacity, MaxBatchSize, BatchFlushWindowMs, ValvePollIntervalMs, ValveDurationAccelerationFactor, and MaxNodeCacheEntries.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValveActuationSignal, ValveActuationSignal>();
+builder.Services.AddSingleton<ITelemetryBatchWriter, EfCoreTelemetryBatchWriter>();
+builder.Services.AddScoped<IValveActuatorService, ValveActuatorService>();
+builder.Services.AddSingleton<TelemetryIngestionWorker>();
+builder.Services.AddSingleton<ITelemetryIngestionService>(sp => sp.GetRequiredService<TelemetryIngestionWorker>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<TelemetryIngestionWorker>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MqttClientService>());
+builder.Services.AddHostedService<ValveActuatorWorker>();
 
 // BACK-305: Virtual Soil Sensor Telemetry Simulator (Diurnal Physics, Hourly ETc Decay & Mosquitto Publisher)
 builder.Services.AddOptions<SoilSimulatorOptions>()

@@ -42,6 +42,8 @@ public sealed class EfCoreSimulatorParcelSource : ISimulatorParcelSource
                 p.Name,
                 p.PlantingDate,
                 p.KcCurrent,
+                p.AreaHectares,
+                p.IrrigationEfficiency,
                 CropName = p.Crop.CommonName,
                 CropMaxRootDepthM = (decimal?)p.Crop.DefaultRootDepthMaxM,
                 FieldCapacityRaw = p.SoilProfile.FieldCapacityPct,
@@ -173,7 +175,9 @@ public sealed class EfCoreSimulatorParcelSource : ISimulatorParcelSource
                 TempMinC: tempMin,
                 TempMaxC: tempMax,
                 MeanAmbientHumidityPct: weather?.RelativeHumidityAvgPct ?? _options.DefaultAmbientHumidityPct,
-                LastObservedMoisturePct: lastMoisture));
+                LastObservedMoisturePct: lastMoisture,
+                AreaHectares: p.AreaHectares > 0m ? p.AreaHectares : 1.0m,
+                IrrigationEfficiency: p.IrrigationEfficiency > 0m ? p.IrrigationEfficiency : 0.88m));
         }
 
         return results;

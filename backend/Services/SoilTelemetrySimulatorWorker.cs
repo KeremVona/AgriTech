@@ -27,7 +27,10 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
     private readonly SemaphoreSlim _tickLock = new(1, 1);
     private readonly ConcurrentDictionary<Guid, VirtualParcelSensorState> _parcelStates = new();
     private readonly ConcurrentDictionary<Guid, decimal> _pendingIrrigationReboundMm = new();
+    private readonly ConcurrentDictionary<Guid, ActiveVirtualValveSession> _activeValves = new();
     private readonly Dictionary<Guid, SimulatedParcelContext> _cachedContexts = new();
+
+    private IDisposable? _valveCommandRegistration;
 
     private long _simulatedClockUtcTicks;
     private DateOnly _lastContextDate;
@@ -75,7 +78,7 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
     {
         var clockUtc = new DateTimeOffset(Interlocked.Read(ref _simulatedClockUtcTicks), TimeSpan.Zero);
         var snapshots = _parcelStates.Values
-            .Select(s => s.ToSnapshot())
+            .Select(s => s.ToSnapshot(_activeValves.ContainsKey(s.ParcelId)))
             .OrderBy(s => s.ParcelName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -90,7 +93,8 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
             TotalTicksExecuted: Interlocked.Read(ref _totalTicksExecuted),
             TotalPacketsPublished: Interlocked.Read(ref _totalPacketsPublished),
             TotalPublishFailures: Interlocked.Read(ref _totalPublishFailures),
-            Parcels: snapshots);
+            Parcels: snapshots,
+            ActiveValveCount: _activeValves.Count);
     }
 
     /// <inheritdoc />
@@ -108,6 +112,78 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
 
         _pendingIrrigationReboundMm.AddOrUpdate(parcelId, waterDepthMm, (_, existing) => existing + waterDepthMm);
         return true;
+    }
+
+    /// <inheritdoc />
+    public bool StartValveActuation(Guid parcelId, Guid eventId, int durationSeconds, decimal targetVolumeLiters)
+    {
+        const int maxDurationSeconds = IrrigationSchedulingEngine.MaxDurationMinutes * 60;
+        if (parcelId == Guid.Empty ||
+            eventId == Guid.Empty ||
+            durationSeconds <= 0 ||
+            durationSeconds > maxDurationSeconds ||
+            targetVolumeLiters < 0m)
+        {
+            return false;
+        }
+
+        var session = new ActiveVirtualValveSession(
+            EventId: eventId,
+            TotalDurationSeconds: durationSeconds,
+            RemainingSimulatedMinutes: Math.Max(1.0, durationSeconds / 60.0),
+            TargetVolumeLiters: targetVolumeLiters);
+
+        _activeValves[parcelId] = session;
+        _logger.LogInformation(
+            "Virtual soil response loop activated for parcel {ParcelId} (Event={EventId}, Duration={DurationSec}s, TargetVolume={VolumeL:F1}L).",
+            parcelId, eventId, durationSeconds, targetVolumeLiters);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool StopValveActuation(Guid parcelId, Guid? eventId = null)
+    {
+        if (parcelId == Guid.Empty)
+        {
+            return false;
+        }
+
+        if (!_activeValves.TryGetValue(parcelId, out var existing))
+        {
+            return false;
+        }
+
+        if (eventId.HasValue && eventId.Value != Guid.Empty && existing.EventId != eventId.Value)
+        {
+            return false;
+        }
+
+        // Atomic compare-and-remove prevents racing against a newly arrived VALVE_TRIGGER_OPEN
+        bool removed = _activeValves.TryRemove(new KeyValuePair<Guid, ActiveVirtualValveSession>(parcelId, existing));
+        if (removed)
+        {
+            _logger.LogInformation(
+                "Virtual soil response loop stopped for parcel {ParcelId} (Event={EventId}).",
+                parcelId, existing.EventId);
+        }
+
+        return removed;
+    }
+
+    internal Task HandleValveCommandAsync(ValveActuationCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        if (string.Equals(command.Action, ValveActionConstants.TriggerOpen, StringComparison.Ordinal))
+        {
+            StartValveActuation(command.ParcelId, command.EventId, command.DurationSeconds, command.TargetVolumeLiters);
+        }
+        else if (string.Equals(command.Action, ValveActionConstants.TriggerClose, StringComparison.Ordinal))
+        {
+            StopValveActuation(command.ParcelId, command.EventId);
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -163,10 +239,12 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
                 (decimal kc, decimal rootDepthM) = ResolveCropAgronomics(context, simulatedDate);
                 decimal dailyEtcMm = Math.Max(0m, kc * context.DailyEt0Mm);
 
-                // Drain any queued irrigation rebound water (mm) from TODO-306 valve events
-                decimal appliedIrrigationMm = _pendingIrrigationReboundMm.TryRemove(context.ParcelId, out var queuedMm)
+                // Drain any queued one-shot irrigation rebound water (mm) AND apply active MQTT valve watering progressively
+                decimal queuedIrrigationMm = _pendingIrrigationReboundMm.TryRemove(context.ParcelId, out var queuedMm)
                     ? queuedMm
                     : 0m;
+                decimal activeValveMm = ConsumeActiveValveIrrigationDepthMm(context, state.SoilMoisturePct, rootDepthM, tickMinutes);
+                decimal appliedIrrigationMm = queuedIrrigationMm + activeValveMm;
 
                 // Distribute daily effective rainfall proportionally across the day's ticks
                 decimal tickRainMm = context.DailyEffectiveRainMm > 0m
@@ -261,6 +339,18 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
         }
     }
 
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (_options.Enabled && _valveCommandRegistration is null)
+        {
+            // Register valve command handler synchronously in StartAsync so early VALVE_TRIGGER_OPEN
+            // commands arriving on startup are never missed before ExecuteAsync runs on ThreadPool.
+            _valveCommandRegistration = _publisher.RegisterValveCommandHandler(HandleValveCommandAsync);
+        }
+
+        return base.StartAsync(cancellationToken);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!_options.Enabled)
@@ -270,6 +360,7 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
         }
 
         _isRunning = true;
+        _valveCommandRegistration ??= _publisher.RegisterValveCommandHandler(HandleValveCommandAsync);
         _logger.LogInformation(
             "Starting SoilTelemetrySimulatorWorker (Tick={SimulatedMinutes} sim-min every {RealMs}ms, Broker={Host}:{Port}, User='{User}').",
             _options.SimulatedTickMinutes,
@@ -302,6 +393,8 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
         }
         finally
         {
+            _valveCommandRegistration?.Dispose();
+            _valveCommandRegistration = null;
             _isRunning = false;
             await _publisher.DisconnectAsync(CancellationToken.None);
         }
@@ -361,6 +454,14 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
             if (!activeIds.Contains(queuedId))
             {
                 _pendingIrrigationReboundMm.TryRemove(queuedId, out _);
+            }
+        }
+
+        foreach (var activeValveParcelId in _activeValves.Keys)
+        {
+            if (!activeIds.Contains(activeValveParcelId))
+            {
+                _activeValves.TryRemove(activeValveParcelId, out _);
             }
         }
 
@@ -439,6 +540,7 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
             return;
         }
 
+        Interlocked.Exchange(ref _valveCommandRegistration, null)?.Dispose();
         _tickLock.Dispose();
         base.Dispose();
     }
@@ -504,7 +606,7 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
             }
         }
 
-        public SimulatedParcelSnapshotDto ToSnapshot()
+        public SimulatedParcelSnapshotDto ToSnapshot(bool isValveActive = false)
         {
             lock (_sync)
             {
@@ -517,8 +619,79 @@ public sealed class SoilTelemetrySimulatorWorker : BackgroundService, ISoilTelem
                     AmbientHumidityPct: AmbientHumidityPct,
                     BatteryVoltage: Math.Round(BatteryVoltage, 2, MidpointRounding.AwayFromZero),
                     LastTickEtcMm: Math.Round(LastTickEtcMm, 4, MidpointRounding.AwayFromZero),
-                    LastSimulatedAtUtc: LastSimulatedAtUtc);
+                    LastSimulatedAtUtc: LastSimulatedAtUtc,
+                    IsValveActive: isValveActive);
             }
         }
     }
+
+    private decimal ConsumeActiveValveIrrigationDepthMm(
+        SimulatedParcelContext context,
+        decimal currentMoisturePct,
+        decimal rootDepthM,
+        int tickMinutes)
+    {
+        if (!_activeValves.TryGetValue(context.ParcelId, out var session))
+        {
+            return 0m;
+        }
+
+        double totalDurationMin = Math.Max(1.0, session.TotalDurationSeconds / 60.0);
+        double minutesApplied = Math.Min(session.RemainingSimulatedMinutes, tickMinutes);
+        if (minutesApplied <= 0.0)
+        {
+            _activeValves.TryRemove(context.ParcelId, out _);
+            return 0m;
+        }
+
+        decimal mmPerVwcPct = 10m * Math.Max(0.10m, rootDepthM);
+        decimal deficitToFieldCapacityMm = Math.Max(0m, (context.FieldCapacityPct - currentMoisturePct) * mmPerVwcPct);
+
+        decimal areaSqm = context.AreaHectares > 0m
+            ? context.AreaHectares * IrrigationSchedulingEngine.SquareMetersPerHectare
+            : 10_000m;
+        decimal efficiency = context.IrrigationEfficiency > 0m ? context.IrrigationEfficiency : 0.88m;
+
+        decimal tickDepthMm;
+        if (session.TargetVolumeLiters > 0m)
+        {
+            decimal totalNetDepthMm = (session.TargetVolumeLiters * efficiency) / areaSqm;
+            tickDepthMm = totalNetDepthMm * (decimal)(minutesApplied / totalDurationMin);
+        }
+        else
+        {
+            // Fallback when targetVolumeLiters is omitted: smoothly refill deficit across valve duration
+            tickDepthMm = deficitToFieldCapacityMm * (decimal)(minutesApplied / Math.Max(1.0, session.RemainingSimulatedMinutes));
+        }
+
+        // Clamp active valve rebound so soil moisture rises progressively toward Field Capacity without artificial flooding
+        if (deficitToFieldCapacityMm > 0m)
+        {
+            tickDepthMm = Math.Min(tickDepthMm, deficitToFieldCapacityMm);
+        }
+        else
+        {
+            tickDepthMm = 0m;
+        }
+
+        double nextRemaining = session.RemainingSimulatedMinutes - minutesApplied;
+        if (nextRemaining <= 0.0001 || (deficitToFieldCapacityMm - tickDepthMm) <= 0.01m)
+        {
+            // Atomic CAS removal preserves any concurrently arrived newer valve session
+            _activeValves.TryRemove(new KeyValuePair<Guid, ActiveVirtualValveSession>(context.ParcelId, session));
+        }
+        else
+        {
+            // Atomic CAS update never resurrects a session closed concurrently by VALVE_TRIGGER_CLOSE
+            _activeValves.TryUpdate(context.ParcelId, session with { RemainingSimulatedMinutes = nextRemaining }, session);
+        }
+
+        return Math.Max(0m, tickDepthMm);
+    }
+
+    private sealed record ActiveVirtualValveSession(
+        Guid EventId,
+        int TotalDurationSeconds,
+        double RemainingSimulatedMinutes,
+        decimal TargetVolumeLiters);
 }
