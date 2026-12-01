@@ -5,13 +5,6 @@ import { usePlayOnView } from '../../hooks/usePlayOnView.ts';
 /** The tomato sample from the diagnostics page, so the demo shows the real model output for that leaf. */
 const SAMPLE = CLINICAL_SAMPLE_PRESETS[0];
 const FIRST_SENTENCE = SAMPLE.agronomicAdvisory.immediateAction.split('. ')[0].replace(/\.?$/, '.');
-/** Lesions on the sample leaf, in % of the photo, lit up while it is scanned. */
-const SPOTS = [
-  { x: 38, y: 34, delay: 450 },
-  { x: 62, y: 48, delay: 750 },
-  { x: 44, y: 63, delay: 1050 },
-] as const;
-
 type Phase = 'idle' | 'scan' | 'result';
 const STEPS = ['Photo', 'Model', 'Advice'] as const;
 
@@ -99,15 +92,6 @@ export function DiagnosisDemo() {
               ),
             )}
             {phase === 'scan' && <span key={run} className="ui-scan-beam" />}
-            {SPOTS.map((spot) => (
-              <span
-                key={`${spot.x}-${run}`}
-                className={`absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400 transition-[opacity,transform] duration-500 ${
-                  phase === 'idle' ? 'scale-50 opacity-0' : 'scale-100 opacity-100'
-                }`}
-                style={{ left: `${spot.x}%`, top: `${spot.y}%`, transitionDelay: phase === 'scan' ? `${spot.delay}ms` : '0ms' }}
-              />
-            ))}
             <span
               className={`absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ui-ink px-3 py-1 text-xs font-medium text-white transition-opacity duration-300 ${
                 phase === 'scan' ? 'opacity-100' : 'opacity-0'

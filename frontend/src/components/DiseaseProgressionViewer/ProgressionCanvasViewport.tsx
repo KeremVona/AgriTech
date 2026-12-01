@@ -44,7 +44,7 @@ export const ProgressionCanvasViewport: React.FC<ProgressionCanvasViewportProps>
   const [viewMode, setViewMode] = useState<ProgressionViewMode>('rgb');
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [splitPosition, setSplitPosition] = useState(0.5);
-  const [hotspotsEnabled, setHotspotsEnabled] = useState(true);
+  const [hotspotsEnabled, setHotspotsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isWebGLEnabled, setIsWebGLEnabled] = useState(true);
 
