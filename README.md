@@ -1,229 +1,220 @@
-# Precision AgriTech Platform (`agritech`)
+<div align="center">
 
-> A unified precision agriculture platform combining spatial field operations (GIS), dynamic automated irrigation scheduling (FAO-56 evapotranspiration modeling), and computer vision crop disease diagnostics.
+# AgriTech
 
----
+**Know what your field needs, before it shows.**
 
-## Architecture Overview
+A precision agriculture platform that maps your parcels, diagnoses leaf disease from one photo,
+and waters only when the soil asks.
 
-```
-[ Field Workers / Mobile Web ]     [ Farm Admin / Desktop Dashboard ]
-             \                                    /
-              \                                  /
-         [ Frontend: React + TypeScript + Pure Tailwind CSS v4 ]
-                                 |
-                                 v
-                     [ Backend: ASP.NET Core (.NET 10) ]
-                                 |
-      +--------------------------+--------------------------+
-      |                          |                          |
-[ Weather APIs ]        [ Irrigation Engine ]       [ ML / Vision Service ]
-- Open-Meteo            - FAO-56 Penman-Monteith    - FastAPI (Python)
-- Evapotranspiration    - Water Deficit Logic       - ONNX / CNN Inference
-      |                          |                          |
-      +--------------------------+--------------------------+
-                                 |
-                                 v
-                    [ Relational Database + GIS ]
-                 - PostgreSQL 16 with PostGIS 3.4 (Docker)
-```
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET_10-512BD4?logo=dotnet&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_+_PostGIS-4169E1?logo=postgresql&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![MQTT](https://img.shields.io/badge/MQTT-660066?logo=mqtt&logoColor=white)
+
+<img src="docs/media/readme/hero.jpg" alt="AgriTech landing page" width="860" />
+
+</div>
 
 ---
 
-## Repository Structure
+## What it does
 
-```
-agritech/
-├── backend/                  # ASP.NET Core (.NET 10) Web API
-│   ├── AgriTech.slnx         # Solution file
-│   ├── AgriTech.Api.csproj   # API project file
-│   ├── Program.cs            # Entry point & DI middleware
-│   ├── Controllers/          # API Controllers
-│   └── README.md             # Backend setup & documentation
-│
-├── frontend/                 # React + TypeScript + Vite Client
-│   ├── src/                  # Application source code
-│   │   ├── App.tsx           # Root UI component
-│   │   └── index.css         # Pure Tailwind CSS v4 entry (@import "tailwindcss")
-│   ├── vite.config.ts        # Vite config with @tailwindcss/vite plugin (no PostCSS)
-│   ├── package.json          # Node dependencies & scripts
-│   └── README.md             # Frontend setup & documentation
-│
-├── ml-service/               # Python / FastAPI Machine Learning microservice
-│   ├── main.py               # Inference API entry point
-│   ├── requirements.txt      # Python dependencies (FastAPI, ONNXRuntime, etc.)
-│   └── README.md             # ML service setup & documentation
-│
-├── docker/                   # Container initialization & configurations
-│   ├── postgres/             # Database initialization (PostGIS + 23 application tables)
-│   │   ├── 01-init-extensions.sql
-│   │   └── 02-make-tables.sql
-│   └── mosquitto/config/     # Mosquitto MQTT broker configuration
-│
-├── PROJECT_DETAILS/          # System specifications, database design & phase plans
-│   ├── PROJECT_DETAILS.md    # Comprehensive system specification & roadmap
-│   ├── GIT_CHANGES.md        # Git workflow, branch naming & PR guidelines
-│   ├── Database Design/      # Master database schema specifications
-│   │   └── COMPLETE_DATABASE_SCHEMA.md
-│   └── Phase Plans/          # Development tracks, TODOs, and engineering protocols
-│       ├── Phase 1.md ... Phase 6.md
-│       └── Task Completion.md
-│
-├── docker-compose.yml        # Local developer infrastructure (PostGIS + Mosquitto)
-├── .gitignore                # Global gitignore across .NET, Node, Python & PostGIS
-├── .env.example              # Environment variable template
-└── README.md                 # Project root guide (this file)
-```
+### Leaf diagnostics: from one photo to a treatment plan
 
----
+Upload a photo of one leaf. A vision model checks it against **33 crop and disease classes across 7 crops** and returns the likely disease, how sure it is, and what to do today.
 
-## Prerequisites
+<p align="center">
+  <img src="docs/media/readme/diagnosis.gif" alt="A tomato leaf is scanned and diagnosed as Late Blight with 96% confidence" width="760" />
+</p>
 
-Before starting, ensure you have the following installed on your machine:
+<details>
+<summary>The full result page</summary>
+<br />
+<img src="docs/media/readme/diagnostics.png" alt="Leaf diagnostics result: Late Blight, 96% confidence, treatments and risk factors" />
+</details>
 
-- **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (Used to run PostgreSQL 16 + PostGIS and Mosquitto with zero manual setup)
-- **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**
-- **[Node.js](https://nodejs.org/)** (v20+ or v24 LTS)
-- **[Python](https://www.python.org/)** (v3.10 to v3.14)
-- **[Git](https://git-scm.com/)**
+### Smart irrigation: water only when the soil asks
+
+Soil sensors report moisture over MQTT. A daily **FAO-56** water balance, fed by Open-Meteo weather, decides when the root zone reaches its refill point. The valve then opens on its own and the run is logged.
+
+<p align="center">
+  <img src="docs/media/readme/irrigation.gif" alt="Two days of soil moisture: it dries in the sun, stays flat at night, and the valve opens at the refill point" width="760" />
+</p>
+
+<details>
+<summary>The parcel water dashboard</summary>
+<br />
+<img src="docs/media/readme/water.png" alt="Parcel water dashboard with soil moisture chart, forecast, water budget gauge and valve control" />
+</details>
+
+### Disease progression studio: watch a disease grow
+
+Pick a crop and drag the timeline to see how a leaf changes day by day. Weather sliders speed up or slow down the disease, and a treatment tab shows how the outcome changes.
+
+<p align="center">
+  <img src="docs/media/readme/progression.gif" alt="A tomato leaf goes from healthy to severe early blight over 19 days" width="440" />
+</p>
+
+### Field map: every parcel, on real satellite imagery
+
+Draw fields and parcels on the map. Geometry is stored in PostGIS, areas are calculated by the database, and each parcel links to its own water dashboard.
+
+<p align="center">
+  <img src="docs/media/readme/map.jpg" alt="Field map with two demo parcels on satellite imagery" width="860" />
+</p>
 
 ---
 
-## Teammate Machine Setup Guide (First-Time Initialization)
+## How it fits together
 
-Follow these steps once after cloning the repository on your computer:
+```mermaid
+flowchart LR
+    web["Web app<br/>React · TypeScript · Vite"]
+    api["API<br/>ASP.NET Core · .NET 10"]
+    ml["ML service<br/>FastAPI · PyTorch"]
+    db[("PostgreSQL + PostGIS")]
+    mqtt{{"MQTT broker<br/>Mosquitto"}}
+    sim["Soil sensor simulator<br/>and valve"]
+    ext["Open-Meteo · Gemini"]
 
-### Step 1: Clone the Repository & Configure Environment
+    web --> api
+    web --> ml
+    api --> db
+    api <--> mqtt
+    mqtt <--> sim
+    api --> ext
+    ml --> ext
+```
+
+| Part | What it does |
+| --- | --- |
+| **Web app** | Field map (Leaflet), leaf diagnostics, disease progression studio (WebGL), parcel water dashboard, blog |
+| **API** | Fields and parcels, weather ingestion, FAO-56 water balance, irrigation scheduling, valve commands, telemetry ingestion |
+| **ML service** | Leaf disease classifier and treatment advice for each class |
+| **Database** | PostgreSQL 16 with PostGIS 3.4 for spatial data; schema managed with EF Core migrations |
+| **MQTT broker** | Carries soil telemetry in and valve commands out |
+
+---
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Leaflet, Recharts, WebGL |
+| Backend | .NET 10, ASP.NET Core, EF Core, Npgsql, MQTTnet |
+| Data | PostgreSQL 16, PostGIS 3.4, Eclipse Mosquitto |
+| Machine learning | PyTorch, DINOv2, ConvNeXt, FastAPI, Gemini (advice text) |
+| Science | FAO-56 Penman-Monteith evapotranspiration, Open-Meteo forecasts |
+| Tooling | Docker Compose, oxlint, xUnit, pytest |
+
+---
+
+## Run it locally
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Node.js](https://nodejs.org/) 20 or newer
+- [Python](https://www.python.org/) 3.12 (only for the ML service)
+
+### 1. Start the database and the MQTT broker
 
 ```powershell
-git clone <REPOSITORY_URL>
-cd agritech
-
-# Make your local .env from the template
+git clone https://github.com/KeremVona/AgriTech.git
+cd AgriTech
 Copy-Item .env.example .env
-```
-
----
-
-### Step 2: Start the Local Infrastructure (Docker)
-
-Make sure **Docker Desktop** is running, then execute:
-
-```powershell
 docker compose up -d
 ```
 
-This automatically downloads and starts:
+This starts PostgreSQL + PostGIS on port `5432` and Mosquitto on `1883` (MQTT) and `9001` (WebSockets).
 
-- **PostgreSQL 16 with PostGIS 3.4** on port `5432` (`agritech_db`, user: `postgres`, password: `postgres`).
-  - _All 23 application tables, PostGIS GiST spatial indexes, and area triggers are made automatically on boot._
-- **Eclipse Mosquitto MQTT Broker** on port `1883` (MQTT) and port `9001` (WebSockets).
-
-Verify the containers are healthy:
-
-```powershell
-docker compose ps
-```
-
-> **Useful Docker Commands:**
->
-> - `docker compose ps` — View container status.
-> - `docker compose logs -f` — Stream live logs.
-> - `docker compose down` — Stop containers safely (data is preserved in Docker volumes).
-
----
-
-### Step 3: Initialize the Backend API (.NET 10)
-
-In a new terminal:
+### 2. Start the API
 
 ```powershell
 cd backend
-dotnet restore
-dotnet build
 dotnet run --project AgriTech.Api.csproj
 ```
 
-The API starts on `http://localhost:5000` with Swagger/OpenAPI documentation available in development.
+The API runs at `http://localhost:5051` and applies database migrations on startup in development. See [backend/README.md](backend/README.md) for configuration.
 
----
-
-### Step 4: Initialize the Frontend Client (React + Pure Tailwind CSS v4)
-
-In a new terminal:
+### 3. Start the web app
 
 ```powershell
 cd frontend
+Copy-Item .env.example .env.local
 npm install
-npm run build    # Verifies TypeScript and Tailwind v4 compilation
 npm run dev
 ```
 
-The Vite development server will open at `http://localhost:5173`.
+Open `http://localhost:5173`.
 
----
+> **No backend?** The web app still works. Set `VITE_GIS_DATA_MODE=sample` and `VITE_IRRIGATION_DATA_MODE=sample` in `frontend/.env.local` to use built-in demo parcels and a simulated valve. The leaf diagnostics page includes sample leaves with real model results.
 
-### Step 5: Initialize the ML & Vision Service (Python / FastAPI)
+### 4. Start the ML service (optional)
 
-In a new terminal:
+The production classifier needs model weights that are not in this repository. Setup steps are in [ml-service/README.md](ml-service/README.md). Its tests run without the weights:
 
 ```powershell
 cd ml-service
-
-# 1. Make a virtual environment
-python -m venv venv
-
-# 2. Activate the virtual environment
-# On Windows PowerShell:
-.\venv\Scripts\Activate.ps1
-# On macOS / Linux:
-source venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Start the inference service
-python main.py
+python -m pytest
 ```
 
-The FastAPI inference service will run at `http://localhost:8000`.
+---
 
-- Interactive API Docs: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/api/v1/health`
+## Tests
+
+| Part | Command |
+| --- | --- |
+| Web app | `cd frontend; npm test; npm run lint; npm run build` |
+| API | `dotnet test tests/AgriTech.Api.Tests` |
+| ML service | `cd ml-service; python -m pytest` |
 
 ---
 
-### Step 6: Git Workflow & Collaboration Rules
+## Roadmap
 
-Before writing or committing code, read the team guidelines:
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Plant disease model and disease progression studio | ✅ Done |
+| 2 | Field map, PostGIS data layer and parcel editor | ✅ Done |
+| 3 | Weather ingestion, FAO-56 irrigation engine and IoT telemetry | 🔍 In review |
+| 4 | Interactive 3D plant anatomy explorer | 🗓️ Planned |
+| 5 | Türkiye regional risk map | 🗓️ Planned |
+| 6 | Full integration and in-field mobile inspection | 🗓️ Planned |
 
-- **[PROJECT_DETAILS/GIT_CHANGES.md](PROJECT_DETAILS/GIT_CHANGES.md)**: Details the mandatory branch naming format (`feat/<track>-<todo-number>-<short-description>`) and how to submit Pull Requests with peer review.
-- **[PROJECT_DETAILS/Phase Plans/Task Completion.md](PROJECT_DETAILS/Phase%20Plans/Task%20Completion.md)**: Defines the Definition of Done and the completion report template required for every task.
+Detailed plans for each phase are in [PROJECT_DETAILS/Phase Plans](PROJECT_DETAILS/Phase%20Plans/).
 
 ---
 
-## Detailed Documentation & Roadmap
+## Repository layout
 
-All technical blueprints, phase plans, and database design documents are organized inside the `PROJECT_DETAILS/` folder:
+```
+AgriTech/
+├── frontend/          React + TypeScript web app
+├── backend/           ASP.NET Core API, EF Core migrations, MQTT services
+├── ml-service/        FastAPI leaf classifier and advisory engine
+├── tests/             API unit and integration tests
+├── docker/            PostgreSQL and Mosquitto configuration
+├── docs/              Design specs and README media
+└── PROJECT_DETAILS/   System specification, database design, phase plans, reports
+```
 
-### 1. Master System Specification
+## Documentation
 
-- **[PROJECT_DETAILS/PROJECT_DETAILS.md](PROJECT_DETAILS/PROJECT_DETAILS.md)**: Complete capstone vision, system architecture, mathematical models (FAO-56 Penman-Monteith), ML dataset pipeline (PlantVillage), and the 3 flagship features (Disease Progression Slider, 3D Plant Anatomy Explorer, and Türkiye Regional Risk Map).
+- [System specification](PROJECT_DETAILS/PROJECT_DETAILS.md): vision, architecture, models and the flagship features
+- [Database design](PROJECT_DETAILS/Database%20Design/COMPLETE_DATABASE_SCHEMA.md): entities, spatial types and the ER diagram
+- [Git workflow](PROJECT_DETAILS/GIT_CHANGES.md): branch naming and pull request rules
+- [Task completion protocol](PROJECT_DETAILS/Phase%20Plans/Task%20Completion.md): definition of done for every task
 
-### 2. Database Design & Schemas
+---
 
-- **[PROJECT_DETAILS/Database Design/COMPLETE_DATABASE_SCHEMA.md](PROJECT_DETAILS/Database%20Design/COMPLETE_DATABASE_SCHEMA.md)**: Complete master database schema specifying all 23 entities across 9 domain modules with PostGIS spatial types, `made_at` timestamp conventions, constraints, triggers, and full Mermaid ER diagram.
+<div align="center">
 
-### 3. Git Workflow & Collaboration
+Built by a team of three software engineering students as a university graduation project.
 
-- **[PROJECT_DETAILS/GIT_CHANGES.md](PROJECT_DETAILS/GIT_CHANGES.md)**: Step-by-step developer tutorial for cloning, branch naming conventions (`feat/ml-...`, `feat/api-...`, `feat/web-...`), PR peer reviews, and GitHub branch protection configuration.
-
-### 4. Phase Plans & Team Tasks (Sprint Roadmaps)
-
-- **[PROJECT_DETAILS/Phase Plans/Task Completion.md](PROJECT_DETAILS/Phase%20Plans/Task%20Completion.md)**: Mandatory protocol for completing tasks, running validations, and submitting completion reports.
-- **[PROJECT_DETAILS/Phase Plans/Phase 1.md](PROJECT_DETAILS/Phase%20Plans/Phase%201.md)**: Phase 1 — Machine Learning Core (PlantVillage 12 classes) & Disease Progression Slider Engine (Feature #1).
-- **[PROJECT_DETAILS/Phase Plans/Phase 2.md](PROJECT_DETAILS/Phase%20Plans/Phase%202.md)**: Phase 2 — Spatial Foundation, PostGIS Relational Data Layer & Leaflet Vector Boundary Editor.
-- **[PROJECT_DETAILS/Phase Plans/Phase 3.md](PROJECT_DETAILS/Phase%20Plans/Phase%203.md)**: Phase 3 — Open-Meteo Ingestion, Dynamic FAO-56 Irrigation Engine & IoT Telemetry Simulator.
-- **[PROJECT_DETAILS/Phase Plans/Phase 4.md](PROJECT_DETAILS/Phase%20Plans/Phase%204.md)**: Phase 4 — Interactive 3D Plant Anatomy Explorer (Feature #2, Three.js / React Three Fiber).
-- **[PROJECT_DETAILS/Phase Plans/Phase 5.md](PROJECT_DETAILS/Phase%20Plans/Phase%205.md)**: Phase 5 — Türkiye Regional Risk Map (Feature #3, 81 provinces × 6 crops; soil, climate and crop sensitivity).
-- **[PROJECT_DETAILS/Phase Plans/Phase 6.md](PROJECT_DETAILS/Phase%20Plans/Phase%206.md)**: Phase 6 — Full Integration, Mobile PWA In-Field Inspection, DBSCAN Outbreak Clustering & Capstone Demo Triggers.
+</div>

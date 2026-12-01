@@ -17,13 +17,13 @@ export interface TeamMember {
 }
 
 export const ABOUT_INTRO = {
-  title: 'Two students, one field, a lot of questions.',
+  title: 'Three students, one field, a lot of questions.',
   body:
-    'AgriTech is our graduation project at university. We wanted to see how far two software engineering students could take one idea: ' +
+    'AgriTech is our graduation project at university. We wanted to see how far three software engineering students could take one idea: ' +
     'give a small farm the same tools a research lab has, in a browser.',
 } as const;
 
-// TODO(kerem): check the roles and the "built" lists, and add LinkedIn links (and Abdulvahap's GitHub).
+// TODO(kerem): check the roles and the "built" lists, and add GitHub and LinkedIn links for Abdulvahap and Akif.
 export const TEAM: readonly TeamMember[] = [
   {
     name: 'Kerem Can Baş',
@@ -38,6 +38,16 @@ export const TEAM: readonly TeamMember[] = [
   },
   {
     name: 'Abdulvahap Akdağ',
+    role: '3D modelling · Machine learning',
+    summary: 'Builds the 3D plant models behind the anatomy explorer and works on the machine learning side.',
+    built: [
+      '3D plant anatomy models for the Phase 4 explorer',
+      'Machine learning work on the plant disease model',
+    ],
+    links: [],
+  },
+  {
+    name: 'Akif Şenyiğit',
     role: 'Backend · Data · IoT messaging',
     summary: 'Built the API, the spatial database and the irrigation engine that decides when the valve opens.',
     built: [

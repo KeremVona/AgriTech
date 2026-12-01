@@ -15,6 +15,8 @@ const STATUS_STYLE: Record<PhaseStatus, string> = {
   Planned: 'bg-ui-warm text-ui-ink-2',
 };
 
+const TINTS = ['bg-ui-accent-soft text-ui-accent-hover', 'bg-amber-100 text-amber-800', 'bg-sky-100 text-sky-800'] as const;
+
 function MemberCard({ member, tint }: { member: TeamMember; tint: string }) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-ui-line bg-ui-bg p-6">
@@ -87,9 +89,9 @@ export function AboutPage() {
             </h2>
           </Reveal>
           <Reveal>
-            <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
+            <div className="mx-auto mt-10 grid max-w-6xl gap-4 md:grid-cols-2 lg:grid-cols-3">
               {TEAM.map((member, index) => (
-                <MemberCard key={member.name} member={member} tint={index === 0 ? 'bg-ui-accent-soft text-ui-accent-hover' : 'bg-amber-100 text-amber-800'} />
+                <MemberCard key={member.name} member={member} tint={TINTS[index % TINTS.length]} />
               ))}
             </div>
           </Reveal>

@@ -34,13 +34,13 @@ const CONTACT_LINK: LegalLink = {
 export const PRIVACY: LegalDocument = {
   title: "Privacy",
   intro:
-    "AgriTech is a graduation project by two software engineering students. This page explains, in plain words, what happens to your data when you use the public demo.",
+    "AgriTech is a graduation project by three software engineering students. This page explains, in plain words, what happens to your data when you use the public demo.",
   sections: [
     {
       id: "who-we-are",
       heading: "Who we are",
       paragraphs: [
-        "AgriTech is a non-commercial graduation and portfolio project by Kerem Can Baş and Abdulvahap Akdağ, based in Türkiye.",
+        "AgriTech is a non-commercial graduation and portfolio project by Kerem Can Baş, Abdulvahap Akdağ and Akif Şenyiğit, based in Türkiye.",
         "It is a demo. It is not a service for real farm decisions, and we do not sell anything.",
       ],
     },
@@ -185,7 +185,7 @@ export const TERMS: LegalDocument = {
       id: "what-this-is",
       heading: "What this site is",
       paragraphs: [
-        "AgriTech is a public demo made by two students for their graduation project. It shows a field map, leaf disease diagnostics and simulated irrigation.",
+        "AgriTech is a public demo made by three students for their graduation project. It shows a field map, leaf disease diagnostics and simulated irrigation.",
         "It is for learning and showing our work. It is not a commercial product, and it comes with no promise that it will be available, accurate or free of errors.",
       ],
     },
