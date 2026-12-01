@@ -7,7 +7,7 @@ import { IrrigationDemo } from '../components/Landing/IrrigationDemo';
 import { DIAGNOSIS_FLOW, IRRIGATION_FLOW } from '../components/Landing/landingContent';
 import { ClosingCta, LandingFooter } from '../components/Landing/LandingFooter';
 import { LandingHero } from '../components/Landing/LandingHero';
-import { LandingNav } from '../components/Landing/LandingNav';
+import { AppHeader } from '../components/ui/AppHeader';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 // Loaded after the page, so the blog's Markdown is not part of the landing bundle.
@@ -25,7 +25,7 @@ export function LandingPage() {
       >
         Skip to content
       </a>
-      <LandingNav />
+      <AppHeader />
       <main id="main">
         <LandingHero />
         <FeatureGrid />

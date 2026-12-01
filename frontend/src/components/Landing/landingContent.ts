@@ -11,22 +11,8 @@ export const DEMO_PARCEL_ID = '20700000-0000-4000-8000-000000000001';
 
 export const REPOSITORY_URL = 'https://github.com/KeremVona/AgriTech';
 
-export interface NavLink {
-  label: string;
-  href: string;
-}
-
-export const NAV_LINKS: readonly NavLink[] = [
-  { label: 'Features', href: '#features' },
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Crops', href: '#crops' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'About', href: '/about' },
-];
-
 export const PRIMARY_CTA = { label: 'Open the field map', to: '/map' } as const;
 export const SECONDARY_CTA = { label: 'Scan a leaf', to: '/diagnostics' } as const;
-export const APP_CTA = { label: 'Open app', to: '/map' } as const;
 
 export const HERO = {
   title: ['Know what your field needs,', 'before it shows.'],

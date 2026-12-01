@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { LeafMark } from '../components/Landing/primitives.tsx';
-import { APP_LINKS } from '../components/ui/appLinks.ts';
+import { SITE_LINKS } from '../components/ui/appLinks.ts';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
 import { FarmMapContainer } from '../components/FarmMap/FarmMapContainer.tsx';
 import { ParcelMetadataDrawer } from '../components/FarmMap/ParcelMetadataDrawer.tsx';
@@ -553,7 +553,7 @@ function FieldMapView({
         </div>
         <div className="ag-field-map-desktop-status">{status}</div>
         <nav className="ag-field-map-nav" aria-label="Main">
-          {APP_LINKS.map((link) => (
+          {SITE_LINKS.map((link) => (
             <Link key={link.to} to={link.to} aria-current={link.to === '/map' ? 'page' : undefined}>
               {link.label}
             </Link>
@@ -575,7 +575,7 @@ function FieldMapView({
             {data?.source === 'sample' && <p className="ag-field-map-sample-info">Fictional demonstration parcels in rural Türkiye. Remote imagery requires a network connection.</p>}
             <nav aria-label="Pages">
               <Link to="/">Home</Link>
-              {APP_LINKS.filter((link) => link.to !== '/map').map((link) => (
+              {SITE_LINKS.filter((link) => link.to !== '/map').map((link) => (
                 <Link key={link.to} to={link.to}>
                   {link.label}
                 </Link>

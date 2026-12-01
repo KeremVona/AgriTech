@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  APP_CTA, CROPS, DIAGNOSIS_FLOW, HERO_VIDEO_SRC, FEATURES, FOOTER_COLUMNS, IRRIGATION_FLOW, NAV_LINKS, PRIMARY_CTA, SECONDARY_CTA,
+  CROPS, DIAGNOSIS_FLOW, HERO_VIDEO_SRC, FEATURES, FOOTER_COLUMNS, IRRIGATION_FLOW, PRIMARY_CTA, SECONDARY_CTA,
 } from '../src/components/Landing/landingContent.ts';
+import { SITE_LINKS } from '../src/components/ui/appLinks.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(`${root}${path}`, 'utf8');
@@ -26,8 +27,8 @@ const sectionIds = new Set([
 ]);
 
 const links = [
-  ...NAV_LINKS.map((link) => link.href),
-  PRIMARY_CTA.to, SECONDARY_CTA.to, APP_CTA.to,
+  ...SITE_LINKS.map((link) => link.to),
+  PRIMARY_CTA.to, SECONDARY_CTA.to,
   ...FEATURES.map((feature) => feature.to),
   ...FOOTER_COLUMNS.flatMap((column) => column.links.filter((link) => !link.external).map((link) => link.href)),
 ];

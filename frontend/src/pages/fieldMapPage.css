@@ -43,7 +43,7 @@
   .ag-field-map-button:hover:not(:disabled), .ag-field-map-menu-panel a:hover, .ag-field-map-nav a:hover, .ag-field-map-brand:hover { background: var(--color-ui-warm); }
   .ag-field-map-nav a:hover { color: var(--color-ui-ink); }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .ag-field-map-nav { display: flex; }
 }
 @media (max-width: 1023px) {

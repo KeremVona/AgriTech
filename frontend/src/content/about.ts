@@ -23,7 +23,7 @@ export const ABOUT_INTRO = {
     'give a small farm the same tools a research lab has, in a browser.',
 } as const;
 
-// TODO(kerem): check the roles and the "built" lists, and add GitHub and LinkedIn links for Abdulvahap and Akif.
+// TODO(kerem): check the roles and the "built" lists, and add LinkedIn links.
 export const TEAM: readonly TeamMember[] = [
   {
     name: 'Kerem Can Baş',
@@ -44,7 +44,7 @@ export const TEAM: readonly TeamMember[] = [
       '3D plant anatomy models for the Phase 4 explorer',
       'Machine learning work on the plant disease model',
     ],
-    links: [],
+    links: [{ label: 'GitHub', href: 'https://github.com/akdagVahap' }],
   },
   {
     name: 'Akif Şenyiğit',
@@ -55,7 +55,7 @@ export const TEAM: readonly TeamMember[] = [
       'FAO-56 water balance and irrigation scheduling engine',
       'MQTT broker, soil sensor simulator and valve controller',
     ],
-    links: [],
+    links: [{ label: 'GitHub', href: 'https://github.com/syakif' }],
   },
 ];
 
