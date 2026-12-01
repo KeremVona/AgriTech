@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { HERO, HERO_VIDEO_SRC, PRIMARY_CTA, SECONDARY_CTA } from './landingContent.ts';
 import { PillLink } from './primitives.tsx';
 
@@ -58,7 +59,49 @@ function HeroVideo() {
   );
 }
 
+const HERO_INTRO_KEY = 'agritech:hero-intro-played';
+
+/** True the first time the landing page opens in this browser session (and motion is allowed). */
+function usePlayIntroOnce(): boolean {
+  const [play] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    try {
+      if (window.sessionStorage.getItem(HERO_INTRO_KEY)) return false;
+      window.sessionStorage.setItem(HERO_INTRO_KEY, '1');
+    } catch {
+      // Storage blocked (private mode etc.): just play it.
+    }
+    return true;
+  });
+  return play;
+}
+
+/** One headline line, word by word; each word rises in after the previous one when `animate` is on. */
+function HeadlineLine({ text, startIndex, animate }: { text: string; startIndex: number; animate: boolean }) {
+  if (!animate) return <>{text}</>;
+  return (
+    <>
+      {text.split(' ').map((word, index) => (
+        <Fragment key={`${word}-${index}`}>
+          {index > 0 && ' '}
+          <span className="ui-hero-word" style={{ '--i': startIndex + index } as CSSProperties}>
+            {word}
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function LandingHero() {
+  const animate = usePlayIntroOnce();
+  const firstLineWords = HERO.title[0].split(' ').length;
+  const totalWords = firstLineWords + HERO.title[1].split(' ').length;
+  // Supporting content fades in just after the last word lands.
+  const after = (step: number) =>
+    animate ? { className: 'ui-hero-after', style: { '--d': `${totalWords * 70 + 250 + step * 120}ms` } as CSSProperties } : {};
+
   return (
     <section aria-labelledby="hero-title" className="px-4 pb-20 pt-14 sm:px-6 sm:pt-20">
       <div className="mx-auto max-w-6xl">
@@ -66,17 +109,23 @@ export function LandingHero() {
           id="hero-title"
           className="mx-auto max-w-5xl text-center text-[40px] font-medium leading-[1.04] tracking-[-0.025em] text-ui-ink sm:text-6xl lg:text-[76px]"
         >
-          {HERO.title[0]}
-          <br className="hidden sm:block" /> {HERO.title[1]}
+          <HeadlineLine text={HERO.title[0]} startIndex={0} animate={animate} />
+          <br className="hidden sm:block" /> <HeadlineLine text={HERO.title[1]} startIndex={firstLineWords} animate={animate} />
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-center text-[17px] leading-relaxed text-ui-ink-2">{HERO.subtitle}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-          <PillLink to={PRIMARY_CTA.to}>{PRIMARY_CTA.label}</PillLink>
-          <PillLink to={SECONDARY_CTA.to} variant="light">
-            {SECONDARY_CTA.label}
-          </PillLink>
+        <div {...after(0)}>
+          <p className="mx-auto mt-5 max-w-xl text-center text-[17px] leading-relaxed text-ui-ink-2">{HERO.subtitle}</p>
         </div>
-        <HeroVideo />
+        <div {...after(1)}>
+          <div className="mt-8 flex flex-wrap justify-center gap-2.5">
+            <PillLink to={PRIMARY_CTA.to}>{PRIMARY_CTA.label}</PillLink>
+            <PillLink to={SECONDARY_CTA.to} variant="light">
+              {SECONDARY_CTA.label}
+            </PillLink>
+          </div>
+        </div>
+        <div {...after(2)}>
+          <HeroVideo />
+        </div>
       </div>
     </section>
   );

@@ -25,7 +25,7 @@ const LINK_CLASS = 'rounded text-sm text-ui-ink-2 transition-colors hover:text-u
 export function LandingFooter() {
   return (
     <footer className="border-t border-ui-line px-4 pb-10 pt-12 sm:px-6">
-      <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <div>
           <Link to="/" className="inline-flex items-center gap-2 rounded-md text-ui-ink focus-visible:outline-2 focus-visible:outline-ui-accent">
             <LeafMark className="h-6 w-6" />

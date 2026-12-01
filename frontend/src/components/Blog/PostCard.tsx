@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { formatPostDate, type BlogPost } from '../../utils/blogPosts.ts';
 import { LeafMark } from '../Landing/primitives.tsx';
+import { AuthorLine } from './AuthorLine.tsx';
 
 /** Cover image, or a quiet tile when the post has none. */
 export function PostCover({ post, className = '' }: { post: BlogPost; className?: string }) {
@@ -40,6 +41,7 @@ export function PostCard({ post }: { post: BlogPost }) {
           {post.title}
         </h3>
         {post.description && <p className="mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-ui-ink-2">{post.description}</p>}
+        {post.authors.length > 0 && <AuthorLine authors={post.authors} className="mt-3" />}
       </div>
     </Link>
   );
@@ -58,7 +60,10 @@ export function FeaturedPostCard({ post }: { post: BlogPost }) {
           {post.title}
         </h2>
         {post.description && <p className="mt-3 text-[17px] leading-relaxed text-ui-ink-2">{post.description}</p>}
-        <p className="mt-4 text-sm text-ui-ink-3">{post.readingMinutes} min read</p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {post.authors.length > 0 && <AuthorLine authors={post.authors} />}
+          <p className="text-sm text-ui-ink-3">{post.readingMinutes} min read</p>
+        </div>
       </div>
     </Link>
   );

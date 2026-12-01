@@ -10,7 +10,8 @@ export interface BlogPost {
   /** YYYY-MM-DD */
   date: string;
   tags: string[];
-  author: string | null;
+  /** Everyone who wrote the post, in order (`author` or `authors` in the front matter). */
+  authors: string[];
   cover: string | null;
   draft: boolean;
   readingMinutes: number;
@@ -102,7 +103,7 @@ export function buildPost(path: string, source: string): BlogPost {
     description: asString(data.description),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '',
     tags: asList(data.tags),
-    author: asString(data.author) || null,
+    authors: [...asList(data.authors), ...asList(data.author)].map((name) => name.trim()).filter(Boolean),
     cover: asString(data.cover) || null,
     draft: data.draft === true,
     readingMinutes: readingMinutes(content),
@@ -126,6 +127,21 @@ export function allTags(posts: BlogPost[]): string[] {
   const counts = new Map<string, number>();
   for (const post of posts) for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+}
+
+/** `['A', 'B', 'C']` → `A, B and C`. */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** `Kerem Can Baş` → `KB` (first and last name). */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? '' : '';
+  return (first + last).toLocaleUpperCase('tr-TR');
 }
 
 /** `2026-10-30` → `October 30, 2026` (no time zone shift). */

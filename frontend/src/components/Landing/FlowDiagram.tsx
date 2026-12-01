@@ -1,63 +1,51 @@
+import type { ReactNode } from 'react';
 import type { FlowSection, FlowStep } from './landingContent.ts';
 import { PointColumns, Reveal, SectionHeading } from './primitives.tsx';
 
-function Node({ step, hub = false }: { step: FlowStep; hub?: boolean }) {
+function Chip({ step, hub = false }: { step: FlowStep; hub?: boolean }) {
   return (
     <li
-      className={`rounded-xl border px-4 py-3 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${
-        hub ? 'border-ui-accent-line bg-ui-accent-soft lg:min-w-52' : 'border-ui-line bg-ui-bg lg:min-w-40'
-      }`}
+      title={step.detail}
+      className={`rounded-full border px-3 py-1 text-[13px] ${hub ? 'border-ui-accent-line bg-ui-accent-soft font-medium text-ui-accent-hover' : 'border-ui-line bg-ui-bg text-ui-ink-2'}`}
     >
-      <span className="block text-sm font-medium text-ui-ink">{step.title}</span>
-      <span className="mt-0.5 block text-xs text-ui-ink-2">{step.detail}</span>
+      {step.title}
     </li>
   );
 }
 
-/** Arrow between columns: points down below `lg`, right from `lg` up. */
 function Arrow() {
   return (
-    <li aria-hidden="true" className="flex items-center justify-center text-ui-ink-3">
-      <svg viewBox="0 0 24 24" className="h-5 w-5 rotate-90 lg:rotate-0">
-        <path d="M4 12h15m-5-5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </li>
-  );
-}
-
-function Column({ steps }: { steps: readonly FlowStep[] }) {
-  if (steps.length === 1) return <Node step={steps[0]} />;
-  return (
-    <li>
-      <ul role="list" className="flex flex-col gap-2">
-        {steps.map((step) => (
-          <Node key={step.title} step={step} />
-        ))}
-      </ul>
+    <li aria-hidden="true" className="text-ui-ink-3">
+      →
     </li>
   );
 }
 
 /**
- * Notion-style diagram: inputs → hub → outputs on a warm board, then three text columns.
- * Read by screen readers as an ordered list of steps.
+ * A landing section that shows the feature working: an animated demo, then the pipeline behind it as one
+ * compact "under the hood" row, then three short points.
  */
-export function FlowDiagram({ flow }: { flow: FlowSection }) {
+export function FlowDiagram({ flow, demo }: { flow: FlowSection; demo: ReactNode }) {
   const titleId = `${flow.id}-title`;
   return (
     <section id={flow.id} aria-labelledby={titleId} className="scroll-mt-20 px-4 py-20 sm:px-6 sm:py-24">
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <SectionHeading id={titleId}>{flow.title}</SectionHeading>
+          {flow.subtitle && <p className="mx-auto mt-4 max-w-xl text-center text-[17px] leading-relaxed text-ui-ink-2">{flow.subtitle}</p>}
         </Reveal>
+        <Reveal className="mt-12">{demo}</Reveal>
         <Reveal>
-          <div className="mt-12 rounded-3xl bg-ui-warm px-4 py-10 sm:px-8 sm:py-14">
-            <ol role="list" className="flex flex-col items-stretch justify-center gap-3 lg:flex-row lg:items-center">
-              <Column steps={flow.inputs} />
+          <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+            <span className="text-xs font-medium text-ui-ink-3">Under the hood</span>
+            <ol role="list" aria-label="How it works, step by step" className="flex flex-wrap items-center justify-center gap-2">
+              {flow.inputs.map((step, index) => (
+                <FragmentChip key={step.title} step={step} first={index === 0} />
+              ))}
               <Arrow />
-              <Node step={flow.hub} hub />
+              <Chip step={flow.hub} hub />
               {flow.outputs.map((step) => (
-                <FragmentStep key={step.title} step={step} />
+                <FragmentChip key={step.title} step={step} />
               ))}
             </ol>
           </div>
@@ -68,11 +56,11 @@ export function FlowDiagram({ flow }: { flow: FlowSection }) {
   );
 }
 
-function FragmentStep({ step }: { step: FlowStep }) {
+function FragmentChip({ step, first = false }: { step: FlowStep; first?: boolean }) {
   return (
     <>
-      <Arrow />
-      <Node step={step} />
+      {!first && <Arrow />}
+      <Chip step={step} />
     </>
   );
 }
