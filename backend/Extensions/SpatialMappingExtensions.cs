@@ -19,7 +19,10 @@ public static class SpatialMappingExtensions
     /// The parcels list is included only when the entity has been loaded with
     /// .Include(f => f.Parcels) and the caller explicitly opts-in (includeParcels: true).
     /// </summary>
-    public static FieldResponseDto ToResponseDto(this Field field, bool includeParcels = false)
+    public static FieldResponseDto ToResponseDto(
+        this Field field,
+        bool includeParcels = false,
+        bool includeGeometry = false)
     {
         return new FieldResponseDto
         {
@@ -28,6 +31,7 @@ public static class SpatialMappingExtensions
             OwnerId            = field.OwnerId,
             LocationName       = field.LocationName,
             TotalAreaHectares  = field.TotalAreaHectares,
+            BoundaryGeom       = includeGeometry ? field.BoundaryGeom : null,
             BoundingBox        = BoundingBoxDto.FromGeometry(field.BoundaryGeom),
             ParcelCount        = field.Parcels?.Count ?? 0,
             MadeAt             = field.MadeAt,

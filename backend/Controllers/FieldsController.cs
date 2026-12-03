@@ -164,7 +164,7 @@ public class FieldsController : ControllerBase
         if (field is null)
             return NotFound(new { message = $"Field '{id}' was not found." });
 
-        return Ok(field.ToResponseDto(includeParcels: true));
+        return Ok(field.ToResponseDto(includeParcels: true, includeGeometry: true));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -90,6 +90,14 @@ public class FieldResponseDto
     public decimal TotalAreaHectares { get; init; }
 
     /// <summary>
+    /// Full GeoJSON Polygon boundary of the field — included on detail view (GET /{id})
+    /// and omitted (null) on list endpoints to keep list payloads compact.
+    /// </summary>
+    [JsonPropertyName("boundary_geom")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Polygon? BoundaryGeom { get; init; }
+
+    /// <summary>
     /// Minimum enclosing rectangle of the field boundary.
     /// Computed in-process from the polygon's EnvelopeInternal without an extra DB round-trip.
     /// </summary>
