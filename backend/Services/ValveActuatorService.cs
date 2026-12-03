@@ -488,6 +488,20 @@ public sealed class ValveActuatorService : IValveActuatorService
         }
 
         var nowUtc = DateTime.UtcNow;
+        var latestTelemetryTs = await _dbContext.SensorTelemetries
+            .AsNoTracking()
+            .Where(t => t.ParcelId == parcelId)
+            .OrderByDescending(t => t.Timestamp)
+            .Select(t => (DateTime?)t.Timestamp)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Anchor the query horizon to the latest recorded telemetry when an accelerated virtual simulator
+        // advances its internal clock ahead of wall-clock UTC; real-time sensors (<= nowUtc) keep nowUtc.
+        var effectiveNowUtc = latestTelemetryTs.HasValue
+            && IrrigationSchedulingEngine.EnsureUtc(latestTelemetryTs.Value) > nowUtc
+            ? IrrigationSchedulingEngine.EnsureUtc(latestTelemetryTs.Value)
+            : nowUtc;
+
         bool isHourly = normalizedWindow == "24h";
         string resolution = isHourly ? "hour" : "day";
         int lookbackDays = normalizedWindow switch
@@ -498,17 +512,17 @@ public sealed class ValveActuatorService : IValveActuatorService
         };
 
         var windowStartUtc = isHourly
-            ? new DateTime(nowUtc.Year, nowUtc.Month, nowUtc.Day, nowUtc.Hour, 0, 0, DateTimeKind.Utc).AddHours(-23)
-            : new DateTime(nowUtc.Year, nowUtc.Month, nowUtc.Day, 0, 0, 0, DateTimeKind.Utc).AddDays(-(lookbackDays - 1));
+            ? new DateTime(effectiveNowUtc.Year, effectiveNowUtc.Month, effectiveNowUtc.Day, effectiveNowUtc.Hour, 0, 0, DateTimeKind.Utc).AddHours(-23)
+            : new DateTime(effectiveNowUtc.Year, effectiveNowUtc.Month, effectiveNowUtc.Day, 0, 0, 0, DateTimeKind.Utc).AddDays(-(lookbackDays - 1));
 
         var startDate = DateOnly.FromDateTime(windowStartUtc);
-        var todayUtc = DateOnly.FromDateTime(nowUtc);
+        var todayUtc = DateOnly.FromDateTime(effectiveNowUtc);
         var forecastHorizonDate = todayUtc.AddDays(7);
 
-        // 1. Bounded historical telemetry query ([windowStartUtc, nowUtc] prevents unbounded future scan)
+        // 1. Bounded historical telemetry query ([windowStartUtc, effectiveNowUtc])
         var rawTelemetry = await _dbContext.SensorTelemetries
             .AsNoTracking()
-            .Where(t => t.ParcelId == parcelId && t.Timestamp >= windowStartUtc && t.Timestamp <= nowUtc)
+            .Where(t => t.ParcelId == parcelId && t.Timestamp >= windowStartUtc && t.Timestamp <= effectiveNowUtc)
             .OrderBy(t => t.Timestamp)
             .Select(t => new { t.Timestamp, t.SoilMoisturePct })
             .ToListAsync(cancellationToken);
@@ -523,14 +537,15 @@ public sealed class ValveActuatorService : IValveActuatorService
         var weatherByDate = weatherRows.ToDictionary(w => w.ForecastDate);
 
         // 3. Overlapping irrigation_events for window
-        var windowEndUtc = nowUtc.AddDays(7);
+        var windowEndUtc = effectiveNowUtc.AddDays(7);
+        var eventsStartUtc = windowStartUtc < nowUtc.AddDays(-1) ? windowStartUtc : nowUtc.AddDays(-1);
         var overlappingEvents = await _dbContext.IrrigationEvents
             .AsNoTracking()
             .Where(e =>
                 e.ParcelId == parcelId &&
                 e.ScheduledStart <= windowEndUtc &&
-                (e.CompletedAt == null || e.CompletedAt >= windowStartUtc) &&
-                (e.ActualStart != null ? e.ActualStart >= windowStartUtc.AddDays(-1) : e.ScheduledStart >= windowStartUtc.AddDays(-1)))
+                (e.CompletedAt == null || e.CompletedAt >= eventsStartUtc) &&
+                (e.ActualStart != null ? e.ActualStart >= eventsStartUtc : e.ScheduledStart >= eventsStartUtc))
             .OrderBy(e => e.ScheduledStart)
             .ToListAsync(cancellationToken);
 
