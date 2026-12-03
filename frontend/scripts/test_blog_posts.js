@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { allTags, buildPost, formatPostDate, loadPosts, parseFrontmatter, readingMinutes, slugFromPath } from '../src/utils/blogPosts.ts';
+import { allTags, buildPost, formatPostDate, initials, joinNames, loadPosts, parseFrontmatter, readingMinutes, slugFromPath } from '../src/utils/blogPosts.ts';
 
 // Front matter: quoted strings, inline arrays, dash lists, booleans, CRLF, comments.
 const { data, body } = parseFrontmatter('---\r\ntitle: "A: title"\r\ntags: [a, "b c"]\r\nlist:\r\n  - x\r\n  - \'y\'\r\ndraft: true # wip\r\n---\r\nHello');
@@ -24,6 +24,15 @@ const post = buildPost('./blog/x.md', '---\ntitle: Same\ndate: 2026-01-02\n---\n
 assert.equal(post.body, 'Body');
 assert.equal(buildPost('./blog/y.md', '# From heading\n\nText').title, 'From heading');
 assert.equal(buildPost('./blog/z.md', '---\ndate: 30.10.2026\n---\nx').date, '');
+
+// Authors: `authors` list and/or single `author`, names joined for display, initials.
+assert.deepEqual(buildPost('./blog/a.md', '---\ntitle: A\nauthors: [Kerem Can Baş, Abdulvahap Akdağ]\n---\nx').authors, ['Kerem Can Baş', 'Abdulvahap Akdağ']);
+assert.deepEqual(buildPost('./blog/b.md', '---\ntitle: B\nauthor: "Solo Writer"\n---\nx').authors, ['Solo Writer']);
+assert.deepEqual(buildPost('./blog/c.md', '---\ntitle: C\n---\nx').authors, []);
+assert.equal(joinNames(['A']), 'A');
+assert.equal(joinNames(['A', 'B', 'C']), 'A, B and C');
+assert.equal(initials('Kerem Can Baş'), 'KB');
+assert.equal(initials('abdulvahap akdağ'), 'AA');
 
 // Drafts hidden in production, newest first, tags by use.
 const files = {

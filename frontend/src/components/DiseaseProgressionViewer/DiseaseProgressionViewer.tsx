@@ -67,7 +67,7 @@ export const DiseaseProgressionViewer: React.FC<DiseaseProgressionViewerProps> =
   const [selectedCategory, setSelectedCategory] = useState<FungicideCategory>('systemic_curative');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [trajectoryView, setTrajectoryView] = useState<TrajectoryViewMode>('treated');
-  const [keepSpraying, setKeepSpraying] = useState<boolean>(true);
+  const [keepSpraying, setKeepSpraying] = useState<boolean>(false);
 
   // Foliar Viewport Modes
   const [viewMode, setViewMode] = useState<FoliarViewMode>('rgb');
@@ -110,7 +110,7 @@ export const DiseaseProgressionViewer: React.FC<DiseaseProgressionViewerProps> =
   const [loadedCropId, setLoadedCropId] = useState<SupportedCropId | null>(null);
   const [compareMode, setCompareMode] = useState<boolean>(false);
   const [isFallbackMode, setIsFallbackMode] = useState<boolean>(false);
-  const [hotspotsEnabled, setHotspotsEnabled] = useState<boolean>(true);
+  const [hotspotsEnabled, setHotspotsEnabled] = useState<boolean>(false);
 
   // Synchronize state when initial percentage prop changes externally
   if (prevInitial !== initialPercentage) {
