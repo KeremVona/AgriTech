@@ -303,6 +303,136 @@ public class ValveActuatorClosedLoopIntegrationTests
         }
     }
 
+    [Fact]
+    public async Task GetParcelTelemetrySeries_IncludesAcceleratedFutureClockSimulatorReadings()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        var connStr = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING") ?? DefaultConnectionString;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<AgriTechDbContext>(o =>
+            o.UseNpgsql(connStr, npgsql => npgsql.UseNetTopologySuite()));
+        var configPath = Path.Combine(AppContext.BaseDirectory, "Configuration", "crop_growth_stages.json");
+        services.AddSingleton<ICropPhenologyService>(_ => new CropPhenologyService(
+            Options.Create(new CropPhenologyOptions { ConfigFilePath = configPath }),
+            NullLogger<CropPhenologyService>.Instance));
+        services.AddScoped<IIrrigationSchedulingEngine, IrrigationSchedulingEngine>();
+
+        using var sp = services.BuildServiceProvider();
+        var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+
+        var fieldId = Guid.NewGuid();
+        var parcelId = Guid.NewGuid();
+        var nodeId = Guid.NewGuid();
+        var gf = new GeometryFactory(new PrecisionModel(), 4326);
+
+        try
+        {
+            using (var scope = scopeFactory.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AgriTechDbContext>();
+                var ownerId = await db.Users.Select(u => u.Id).FirstAsync(cts.Token);
+                var crop = await db.Crops.AsNoTracking().FirstAsync(cts.Token);
+                var fieldPoly = gf.CreatePolygon(new[]
+                {
+                    new Coordinate(32.59, 37.99),
+                    new Coordinate(32.61, 37.99),
+                    new Coordinate(32.61, 38.01),
+                    new Coordinate(32.59, 38.01),
+                    new Coordinate(32.59, 37.99)
+                });
+                var parcelPoly = gf.CreatePolygon(new[]
+                {
+                    new Coordinate(32.595, 37.995),
+                    new Coordinate(32.600, 37.995),
+                    new Coordinate(32.600, 38.000),
+                    new Coordinate(32.595, 38.000),
+                    new Coordinate(32.595, 37.995)
+                });
+
+                db.Fields.Add(new Field
+                {
+                    Id = fieldId,
+                    OwnerId = ownerId,
+                    Name = $"FutureClockTestField-{fieldId:N}"[..36],
+                    LocationName = "Test",
+                    BoundaryGeom = fieldPoly
+                });
+                db.Parcels.Add(new Parcel
+                {
+                    Id = parcelId,
+                    FieldId = fieldId,
+                    CropId = crop.Id,
+                    SoilProfileId = "sandy_loam",
+                    Name = "Future Clock Parcel",
+                    BoundaryGeom = parcelPoly,
+                    PlantingDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-60)),
+                    SystemFlowRateLpm = 500.0m,
+                    IrrigationEfficiency = 0.88m
+                });
+                db.SensorNodes.Add(new SensorNode
+                {
+                    Id = nodeId,
+                    ParcelId = parcelId,
+                    HardwareUid = $"sim-future-{parcelId:N}"[..24],
+                    GeomPoint = gf.CreatePoint(new Coordinate(32.5975, 37.9975)),
+                    IsVirtual = true
+                });
+
+                var futureBase = DateTime.UtcNow.AddHours(4);
+                db.SensorTelemetries.AddRange(
+                    new SensorTelemetry
+                    {
+                        NodeId = nodeId,
+                        ParcelId = parcelId,
+                        Timestamp = futureBase,
+                        SoilMoisturePct = 21.5m,
+                        SoilTempC = 19.2m,
+                        BatteryVoltage = 4.05m
+                    },
+                    new SensorTelemetry
+                    {
+                        NodeId = nodeId,
+                        ParcelId = parcelId,
+                        Timestamp = futureBase.AddHours(1),
+                        SoilMoisturePct = 20.8m,
+                        SoilTempC = 19.8m,
+                        BatteryVoltage = 4.04m
+                    });
+                await db.SaveChangesAsync(cts.Token);
+
+                using var valveSignal = new ValveActuationSignal();
+                var mqtt = new MqttClientService(
+                    Options.Create(new MqttOptions { Enabled = false }),
+                    NullLogger<MqttClientService>.Instance);
+
+                var actuator = new ValveActuatorService(
+                    db,
+                    mqtt,
+                    sp.GetRequiredService<ICropPhenologyService>(),
+                    scope.ServiceProvider.GetRequiredService<IIrrigationSchedulingEngine>(),
+                    valveSignal,
+                    Options.Create(new TelemetryIngestionOptions()),
+                    NullLogger<ValveActuatorService>.Instance);
+
+                var series24h = await actuator.GetParcelTelemetrySeriesAsync(parcelId, "24h", cts.Token);
+                var series7d = await actuator.GetParcelTelemetrySeriesAsync(parcelId, "7d", cts.Token);
+
+                Assert.NotNull(series24h);
+                Assert.NotNull(series7d);
+                Assert.Contains(series24h!.Points, p => !p.IsForecast && p.SoilMoisturePct == 20.8m);
+                Assert.Contains(series7d!.Points, p => !p.IsForecast && p.SoilMoisturePct == 20.8m);
+            }
+        }
+        finally
+        {
+            using var cleanupScope = scopeFactory.CreateScope();
+            var db = cleanupScope.ServiceProvider.GetRequiredService<AgriTechDbContext>();
+            await db.Fields.Where(f => f.Id == fieldId).ExecuteDeleteAsync();
+        }
+    }
+
     private sealed class SingleParcelSource(SimulatedParcelContext ctx) : ISimulatorParcelSource
     {
         public Task<IReadOnlyList<SimulatedParcelContext>> LoadActiveParcelsAsync(
