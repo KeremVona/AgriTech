@@ -41,7 +41,7 @@ public class GeminiAdvisoryClient : IGeminiAdvisoryClient
             throw new LlmAdvisoryUnavailableException("Gemini API key is not configured (Gemini:ApiKey or GEMINI_API_KEY).");
         }
 
-        var model = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
+        var model = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.5-flash-lite" : _options.Model.Trim();
         var baseUrl = string.IsNullOrWhiteSpace(_options.BaseUrl)
             ? "https://generativelanguage.googleapis.com/v1beta"
             : _options.BaseUrl.TrimEnd('/');
@@ -68,7 +68,7 @@ public class GeminiAdvisoryClient : IGeminiAdvisoryClient
             generationConfig = new
             {
                 temperature = 0.2,
-                thinkingConfig = new { thinkingBudget = 0 },
+                thinkingConfig = new { thinkingLevel = "minimal" },
                 responseMimeType = "application/json",
                 responseSchema = new
                 {
