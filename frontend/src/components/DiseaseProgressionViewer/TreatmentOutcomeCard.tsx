@@ -14,6 +14,8 @@ export interface TreatmentOutcomeCardProps {
   interventionDay: number;
   currentScrubDay: number;
   currentTreatedSeverity: number;
+  /** Severity shown on the leaf right now (treated or untreated branch). */
+  currentSeverity?: number;
   plateauSeverity: number;
   yieldAnalytics: YieldRetentionAnalyticsResult;
   efficacyResult: InterventionEfficacyResult;
@@ -31,6 +33,7 @@ export const TreatmentOutcomeCard: React.FC<TreatmentOutcomeCardProps> = ({
   interventionDay,
   currentScrubDay,
   currentTreatedSeverity,
+  currentSeverity,
   plateauSeverity,
   yieldAnalytics,
   efficacyResult,
@@ -42,9 +45,8 @@ export const TreatmentOutcomeCard: React.FC<TreatmentOutcomeCardProps> = ({
 }) => {
   const isPostTreatment = treatmentActive && currentScrubDay > interventionDay;
 
-  const displayGLA = treatmentActive
-    ? yieldAnalytics.greenLeafAreaPct
-    : Math.max(0, 100 - currentTreatedSeverity);
+  // Healthy leaf area right now (treated or not), so turning a treatment on never looks worse.
+  const displayGLA = Math.max(0, 100 - (currentSeverity ?? currentTreatedSeverity));
 
   const tooLate = treatmentActive && efficacyResult.windowTier === 'terminal';
   const branchLabel = tooLate

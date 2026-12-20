@@ -85,16 +85,19 @@ Risk factors: ${advisory?.environmentalRiskFactors || 'Standard conditions.'}`;
     }
   };
 
+  // No prediction at all (e.g. not a supported plant): don't show a made-up crop or "possibly" line.
+  const noGuess = isRescan && verdict.condition.startsWith('Low Confidence Foliage');
+
   return (
     <article aria-labelledby="verdict-title" className={`animate-verdict-entrance rounded-2xl border border-ui-line bg-ui-bg ${className}`}>
       {/* 1. What it is, how bad, how sure */}
       <header className="flex items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ui-ink-3">{verdict.crop}</p>
+          {!noGuess && <p className="text-[13px] font-medium text-ui-ink-3">{verdict.crop}</p>}
           <h2 id="verdict-title" className="mt-0.5 text-2xl font-medium leading-tight tracking-[-0.01em] text-ui-ink sm:text-[28px]">
             {isRescan ? 'Not sure yet' : verdict.condition}
           </h2>
-          {isRescan && <p className="mt-1 text-sm text-ui-ink-2">Possibly {verdict.condition.toLowerCase()}</p>}
+          {isRescan && !noGuess && <p className="mt-1 text-sm text-ui-ink-2">Possibly {verdict.condition.toLowerCase()}</p>}
           {verdict.scientificName && !isRescan && <p className="mt-1 text-sm italic text-ui-ink-3">{verdict.scientificName}</p>}
           <div className="mt-3">
             <SeverityPill tier={isRescan ? 'Tier 1' : verdict.severityTier} label={isRescan ? 'Retake photo' : undefined} />

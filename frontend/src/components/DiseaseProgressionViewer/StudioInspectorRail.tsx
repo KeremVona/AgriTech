@@ -251,6 +251,7 @@ export const StudioInspectorRail: React.FC<StudioInspectorRailProps> = ({
               interventionDay={interventionDays}
               currentScrubDay={currentScrubDay}
               currentTreatedSeverity={treatedOutput.currentSeverityPct}
+              currentSeverity={severity}
               plateauSeverity={treatedOutput.plateauSeverityPct}
               spraysSoFar={treatedOutput.spraysSoFar}
               protectionDays={treatedOutput.protectionDays}

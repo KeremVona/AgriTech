@@ -190,9 +190,7 @@ export function assembleFieldReportData(params: {
       calibratedFieldDays: Math.round(dynamicOutput.elapsedDays * 10) / 10,
       stageOrder,
       stageLabel,
-      greenLeafAreaPct: treatmentActive
-        ? yieldAnalytics.greenLeafAreaPct
-        : Math.max(0, Math.round((100 - currentSeverityPct) * 10) / 10),
+      greenLeafAreaPct: Math.max(0, Math.round((100 - currentSeverityPct) * 10) / 10),
     },
     treatment: {
       isTreatmentSimulated: treatmentActive,

@@ -282,7 +282,7 @@ export class ProgressionShaderRenderer {
   private initContext() {
     try {
       const gl =
-        this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true }) ||
+        this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true, preserveDrawingBuffer: true }) ||
         (this.canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
 
       if (gl && !gl.isContextLost()) {
