@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+  workflow_dispatch: # lets us redeploy by hand, for example after changing the settings below
 
 jobs:
   deploy:
@@ -23,6 +24,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install and build
+        env:
+          VITE_ML_SERVICE_URL: https://ml.sagrim.com
+          # The API has no login yet, so it is not online: the map and watering pages run in demo mode, where a
+          # visitor's changes stay in their own browser. The empty address keeps the advice lookup from calling
+          # localhost on the visitor's computer; the advice then comes from the ML service.
+          VITE_GIS_DATA_MODE: sample
+          VITE_IRRIGATION_DATA_MODE: sample
+          VITE_API_BASE_URL: ''
         run: |
           npm ci
           npm run build
