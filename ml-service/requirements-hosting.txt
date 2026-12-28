@@ -1,0 +1,24 @@
+# Exact versions for the container (ml-service/Dockerfile): the ones the model is run with locally.
+# torch and torchvision come from PyTorch's CPU index: the server has no NVIDIA GPU.
+# The private plantml package and the weights are NOT here; they are mounted at /model.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0+cpu
+torchvision==0.26.0+cpu
+timm==1.0.30
+open_clip_torch==3.3.0
+lightning==2.6.6
+webdataset==1.0.2
+numpy==2.5.2
+pandas==3.0.6
+pyarrow==26.0.0
+pillow==12.3.0
+PyYAML==6.0.3
+scikit-learn==1.9.1
+ImageHash==4.3.2
+matplotlib==3.11.2
+requests==2.34.2
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.1
+pydantic-settings==2.16.1
+python-multipart>=0.0.9

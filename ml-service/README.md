@@ -84,6 +84,22 @@ curl http://localhost:8000/health/ready   # → reports model readiness ("backen
 | `GET /health/ready` | Readiness probe (reports engine readiness) |
 | `POST /api/v1/classify-leaf` | Leaf disease classification + advisory |
 
+## Hosting
+
+The service can also run in a CPU-only container ([Dockerfile](Dockerfile), started with [`compose.ml.yml`](../compose.ml.yml)).
+The image never contains the weights or the private `plantml` package: the server mounts a folder at `/model`
+(`PLANT_MODEL_DIR`, default `/srv/plant-model`) with this layout:
+
+```
+src/plantml/          the plantml package
+configs/              final_system.yaml, inference.yaml
+runs/<run_id>/best.ckpt   one per member (optimizer state can be left out)
+hf/hub/               cached open_clip config of imageomics/bioclip (the container works offline)
+```
+
+Copy that folder straight to the server. It must never go to GitHub or an image registry. All five models need about 4 GB of
+memory; `PLANTML_MODE=light` uses one model.
+
 ## Running Tests
 
 Tests run against in-memory fake predictors without requiring weights or the private `plantml` package:

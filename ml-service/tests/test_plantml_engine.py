@@ -46,9 +46,10 @@ async def _get(path):
         return await c.get(path)
 
 
-async def _post(data=None):
+async def _post(data=None, photo=None):
     async with AsyncClient(transport=ASGITransport(app=main.app), base_url="http://test") as c:
-        return await c.post("/api/v1/classify-leaf", files={"file": ("l.jpg", _jpeg(), "image/jpeg")}, data=data or {})
+        files = {"file": ("l.jpg", photo or _jpeg(), "image/jpeg")}
+        return await c.post("/api/v1/classify-leaf", files=files, data=data or {})
 
 
 def test_label_mapping_shared_and_new_classes():
@@ -67,7 +68,7 @@ def test_status_routing_ok_retake_unsupported(plantml):
     eng = PlantmlEngine()
     for status in ("ok", "retake", "unsupported"):
         eng.load(lambda s=status: FakePredictor(status=s))
-        out = eng.run(b"x")
+        out = eng.run(_jpeg())
         assert out["status"] == status and out["top_label"] == "Tomato___Late_blight"
         assert out["top_probabilities"][1]["label"] == "Grape___Black_rot"
     assert not PlantmlEngine().is_loaded()
@@ -133,6 +134,24 @@ async def test_decompression_bomb_returns_400(plantml):
     assert r.status_code == 400
     assert r.json()["error"] == "image_decode_failure"
     assert "Decompression bomb detected" in r.json()["message"]
+
+
+def _png(width, height) -> bytes:
+    buf = io.BytesIO()
+    Image.new("1", (width, height)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("photo", [b"not a photo", _jpeg()[:-200], _png(8000, 6000)], ids=["text", "cut_off", "48_megapixels"])
+async def test_unreadable_or_huge_photo_returns_400_before_the_model(plantml, monkeypatch, photo):
+    """Loading plantml raises Pillow's own limit to 200 megapixels; the service keeps its 40."""
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 200_000_000)
+    fake = FakePredictor()
+    plantml_engine.load(lambda: fake)
+    r = await _post(photo=photo)
+    assert r.status_code == 400
+    assert r.json()["error"] == "image_decode_failure"
+    assert fake.hints == []
 
 
 async def test_startup_check_flags_missing_kb_classes(plantml):

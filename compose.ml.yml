@@ -1,0 +1,17 @@
+# Leaf diagnosis for sagrim.com. Public, through the proxy (no published ports).
+# The model folder (weights, plantml, configs) is copied to the server by hand and never goes to GitHub.
+services:
+  ml:
+    build: ./ml-service
+    restart: unless-stopped
+    init: true
+    environment:
+      PLANTML_MODE: ${PLANTML_MODE:-best}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["https://sagrim.com","https://www.sagrim.com","http://localhost:5173"]}
+      OMP_NUM_THREADS: ${ML_CPUS:-4}
+    volumes:
+      - ${PLANT_MODEL_DIR:-/srv/plant-model}:/model:ro
+    expose: ['8000']
+    # Encircled runs on the same laptop: the model may not take its memory or all of its processor.
+    cpus: ${ML_CPUS:-4}
+    mem_limit: ${ML_MEMORY:-6g}
