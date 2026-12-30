@@ -73,6 +73,85 @@ function buildOptimisticFeature<G extends GeoJSON.Polygon | GeoJSON.MultiPolygon
   };
 }
 
+/**
+ * Sends one parcel request with a 5 s limit and caller cancellation. A 404, 5xx, network failure or
+ * timeout throws AvailabilityError; any other HTTP error is a plain Error.
+ */
+async function requestParcels<T>(options: {
+  url: string;
+  init: RequestInit;
+  signal?: AbortSignal;
+  fetchImpl: typeof fetch;
+  timeoutMessage: string;
+  failureLabel: string;
+  read: (response: Response) => Promise<T>;
+}): Promise<T> {
+  const { url, init, signal, fetchImpl, timeoutMessage, failureLabel, read } = options;
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort(callerAbort());
+  let rejectOnAbort: () => void = () => {};
+  const cancelled = new Promise<never>((_, reject) => {
+    rejectOnAbort = () => reject(controller.signal.reason);
+    controller.signal.addEventListener('abort', rejectOnAbort, { once: true });
+  });
+  signal?.addEventListener('abort', abortFromCaller, { once: true });
+  const timeout = setTimeout(() => {
+    controller.abort(new AvailabilityError(timeoutMessage));
+  }, 5000);
+
+  try {
+    const request = async (): Promise<T> => {
+      let response: Response;
+      try {
+        response = await fetchImpl(url, { ...init, signal: controller.signal });
+      } catch (error) {
+        if (controller.signal.aborted) throw controller.signal.reason;
+        throw new AvailabilityError('Live parcel API is unreachable (network failure).', { cause: error });
+      }
+      if (!response.ok) {
+        const message = `${failureLabel} (HTTP ${response.status}).`;
+        if (response.status === 404 || (response.status >= 500 && response.status < 600)) throw new AvailabilityError(message);
+        throw new Error(message);
+      }
+      return read(response);
+    };
+    // A race also bounds fetch/body implementations that ignore AbortSignal.
+    return await Promise.race([request(), cancelled]);
+  } catch (error) {
+    if (signal?.aborted) throw callerAbort();
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', abortFromCaller);
+    controller.signal.removeEventListener('abort', rejectOnAbort);
+  }
+}
+
+function parcelWriteUrl(apiBaseUrl: string, parcelId?: string): string {
+  const url = `${apiBaseUrl.replace(/\/$/, '')}${PARCELS_WRITE_PATH}`;
+  return parcelId === undefined ? url : `${url}/${encodeURIComponent(parcelId)}`;
+}
+
+function jsonWriteInit(method: 'POST' | 'PUT', payload: unknown): RequestInit {
+  return {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/geo+json, application/json',
+    },
+    body: JSON.stringify(payload),
+  };
+}
+
+/** Write responses may have no JSON body (e.g. an empty 201 or 204). */
+async function readOptionalJson(response: Response): Promise<any> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function loadParcelMapData(options: {
   apiBaseUrl: string;
   parcelsPath: string;
@@ -84,49 +163,24 @@ export async function loadParcelMapData(options: {
   if (signal?.aborted) throw callerAbort();
   if (mode === 'sample') return sampleData(null);
 
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort(callerAbort());
-  let rejectOnAbort: () => void = () => {};
-  const cancelled = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(controller.signal.reason);
-    controller.signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  signal?.addEventListener('abort', abortFromCaller, { once: true });
-  const timeout = setTimeout(() => {
-    controller.abort(new AvailabilityError('Live parcel request timed out after 5,000 ms.'));
-  }, 5000);
-
   try {
-    const request = async (): Promise<ParcelMapData> => {
-      let response: Response;
-      try {
-        response = await fetchImpl(`${apiBaseUrl.replace(/\/$/, '')}/${parcelsPath.replace(/^\//, '')}`, {
-          signal: controller.signal,
-          headers: { Accept: 'application/geo+json, application/json' },
-        });
-      } catch (error) {
-        if (controller.signal.aborted) throw controller.signal.reason;
-        throw new AvailabilityError('Live parcel API is unreachable (network failure).', { cause: error });
-      }
-      if (!response.ok) {
-        const message = `Live parcel request failed (HTTP ${response.status}).`;
-        if (response.status === 404 || (response.status >= 500 && response.status < 600)) throw new AvailabilityError(message);
-        throw new Error(message);
-      }
+    return await requestParcels({
+      url: `${apiBaseUrl.replace(/\/$/, '')}/${parcelsPath.replace(/^\//, '')}`,
+      init: { headers: { Accept: 'application/geo+json, application/json' } },
+      signal,
+      fetchImpl,
+      timeoutMessage: 'Live parcel request timed out after 5,000 ms.',
+      failureLabel: 'Live parcel request failed',
       // JSON and contract failures are hard errors, even if they throw TypeError.
-      const collection = parseParcelCollection(await response.json());
-      return { collection, source: 'api', fallbackReason: null };
-    };
-    // A race also bounds fetch/body implementations that ignore AbortSignal.
-    return await Promise.race([request(), cancelled]);
+      read: async (response): Promise<ParcelMapData> => ({
+        collection: parseParcelCollection(await response.json()),
+        source: 'api',
+        fallbackReason: null,
+      }),
+    });
   } catch (error) {
-    if (signal?.aborted) throw callerAbort();
     if (mode === 'auto' && error instanceof AvailabilityError) return sampleData(error.message);
     throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', abortFromCaller);
-    controller.signal.removeEventListener('abort', rejectOnAbort);
   }
 }
 
@@ -157,70 +211,20 @@ export async function saveParcel(options: {
     return buildOptimisticFeature(generateParcelId(), effectiveParcel, geometry, areaHa, effectiveParcel.fieldId);
   }
 
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort(callerAbort());
-  let rejectOnAbort: () => void = () => {};
-  const cancelled = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(controller.signal.reason);
-    controller.signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  signal?.addEventListener('abort', abortFromCaller, { once: true });
-  const timeout = setTimeout(() => {
-    controller.abort(new AvailabilityError('Live parcel save request timed out after 5,000 ms.'));
-  }, 5000);
-
-  try {
-    const request = async (): Promise<GeoJSON.Feature<GeoJSON.Polygon>> => {
-      let response: Response;
-      const url = `${apiBaseUrl.replace(/\/$/, '')}${PARCELS_WRITE_PATH}`;
-      const payload = buildParcelCreatePayload(effectiveParcel, geometry);
-
-      try {
-        response = await fetchImpl(url, {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/geo+json, application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-      } catch (error) {
-        if (controller.signal.aborted) throw controller.signal.reason;
-        throw new AvailabilityError('Live parcel API is unreachable (network failure).', { cause: error });
-      }
-
-      if (!response.ok) {
-        const message = `Live parcel request failed (HTTP ${response.status}).`;
-        if (response.status === 404 || (response.status >= 500 && response.status < 600)) {
-          throw new AvailabilityError(message);
-        }
-        throw new Error(message);
-      }
-
-      let json: any = null;
-      try {
-        json = await response.json();
-      } catch {
-        json = null;
-      }
-
-      if (json && json.type === 'Feature') {
-        return json;
-      }
+  return requestParcels({
+    url: parcelWriteUrl(apiBaseUrl),
+    init: jsonWriteInit('POST', buildParcelCreatePayload(effectiveParcel, geometry)),
+    signal,
+    fetchImpl,
+    timeoutMessage: 'Live parcel save request timed out after 5,000 ms.',
+    failureLabel: 'Live parcel request failed',
+    read: async (response) => {
+      const json = await readOptionalJson(response);
+      if (json && json.type === 'Feature') return json;
       const respId = String(json?.id ?? generateParcelId());
       return buildOptimisticFeature(respId, { ...effectiveParcel, ...(json?.properties ?? json) }, geometry, areaHa, effectiveParcel.fieldId);
-    };
-
-    return await Promise.race([request(), cancelled]);
-  } catch (error) {
-    if (signal?.aborted) throw callerAbort();
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', abortFromCaller);
-    controller.signal.removeEventListener('abort', rejectOnAbort);
-  }
+    },
+  });
 }
 
 export async function updateParcelMetadata(options: {
@@ -252,69 +256,19 @@ export async function updateParcelMetadata(options: {
     return buildOptimisticFeature(parcelId, data, effectiveGeom, effectiveArea, data.fieldId);
   }
 
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort(callerAbort());
-  let rejectOnAbort: () => void = () => {};
-  const cancelled = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(controller.signal.reason);
-    controller.signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  signal?.addEventListener('abort', abortFromCaller, { once: true });
-  const timeout = setTimeout(() => {
-    controller.abort(new AvailabilityError('Live parcel update request timed out after 5,000 ms.'));
-  }, 5000);
-
-  try {
-    const request = async (): Promise<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>> => {
-      let response: Response;
-      const url = `${apiBaseUrl.replace(/\/$/, '')}${PARCELS_WRITE_PATH}/${encodeURIComponent(parcelId)}`;
-      const payload = buildParcelCreatePayload(data, geometry);
-
-      try {
-        response = await fetchImpl(url, {
-          method: 'PUT',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/geo+json, application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-      } catch (error) {
-        if (controller.signal.aborted) throw controller.signal.reason;
-        throw new AvailabilityError('Live parcel API is unreachable (network failure).', { cause: error });
-      }
-
-      if (!response.ok) {
-        const message = `Live parcel update failed (HTTP ${response.status}).`;
-        if (response.status === 404 || (response.status >= 500 && response.status < 600)) {
-          throw new AvailabilityError(message);
-        }
-        throw new Error(message);
-      }
-
-      let json: any = null;
-      try {
-        json = await response.json();
-      } catch {
-        json = null;
-      }
-
-      if (json && json.type === 'Feature') {
-        return json;
-      }
+  return requestParcels({
+    url: parcelWriteUrl(apiBaseUrl, parcelId),
+    init: jsonWriteInit('PUT', buildParcelCreatePayload(data, geometry)),
+    signal,
+    fetchImpl,
+    timeoutMessage: 'Live parcel update request timed out after 5,000 ms.',
+    failureLabel: 'Live parcel update failed',
+    read: async (response) => {
+      const json = await readOptionalJson(response);
+      if (json && json.type === 'Feature') return json;
       return buildOptimisticFeature(parcelId, { ...data, ...(json?.properties ?? json) }, effectiveGeom, effectiveArea, data.fieldId);
-    };
-
-    return await Promise.race([request(), cancelled]);
-  } catch (error) {
-    if (signal?.aborted) throw callerAbort();
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', abortFromCaller);
-    controller.signal.removeEventListener('abort', rejectOnAbort);
-  }
+    },
+  });
 }
 
 export async function deleteParcelBoundary(options: {
@@ -337,54 +291,13 @@ export async function deleteParcelBoundary(options: {
     return { success: true, id: parcelId };
   }
 
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort(callerAbort());
-  let rejectOnAbort: () => void = () => {};
-  const cancelled = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(controller.signal.reason);
-    controller.signal.addEventListener('abort', rejectOnAbort, { once: true });
+  return requestParcels({
+    url: parcelWriteUrl(apiBaseUrl, parcelId),
+    init: { method: 'DELETE', headers: { Accept: 'application/json' } },
+    signal,
+    fetchImpl,
+    timeoutMessage: 'Live parcel delete request timed out after 5,000 ms.',
+    failureLabel: 'Live parcel delete failed',
+    read: async () => ({ success: true, id: parcelId }),
   });
-  signal?.addEventListener('abort', abortFromCaller, { once: true });
-  const timeout = setTimeout(() => {
-    controller.abort(new AvailabilityError('Live parcel delete request timed out after 5,000 ms.'));
-  }, 5000);
-
-  try {
-    const request = async (): Promise<{ success: boolean; id: string }> => {
-      let response: Response;
-      const url = `${apiBaseUrl.replace(/\/$/, '')}${PARCELS_WRITE_PATH}/${encodeURIComponent(parcelId)}`;
-
-      try {
-        response = await fetchImpl(url, {
-          method: 'DELETE',
-          signal: controller.signal,
-          headers: {
-            Accept: 'application/json',
-          },
-        });
-      } catch (error) {
-        if (controller.signal.aborted) throw controller.signal.reason;
-        throw new AvailabilityError('Live parcel API is unreachable (network failure).', { cause: error });
-      }
-
-      if (!response.ok) {
-        const message = `Live parcel delete failed (HTTP ${response.status}).`;
-        if (response.status === 404 || (response.status >= 500 && response.status < 600)) {
-          throw new AvailabilityError(message);
-        }
-        throw new Error(message);
-      }
-
-      return { success: true, id: parcelId };
-    };
-
-    return await Promise.race([request(), cancelled]);
-  } catch (error) {
-    if (signal?.aborted) throw callerAbort();
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', abortFromCaller);
-    controller.signal.removeEventListener('abort', rejectOnAbort);
-  }
 }

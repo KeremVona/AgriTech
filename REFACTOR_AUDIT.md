@@ -27,13 +27,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 ## Findings
 
 ### DEBT-01: Request, timeout and cancel code is copied four times in the parcel service
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/services/farmMapService.ts`: `loadParcelMapData`, `saveParcel`, `updateParcelMetadata`, `deleteParcelBoundary`
 - **Impact:** High
 - **Risk:** Low
 - **Evidence:** Each function repeats the same ~45 lines: `AbortController`, `cancelled` promise, 5,000 ms timer, network error wrapping, the 404/5xx rule, `Promise.race`, and `finally` cleanup. Only the URL, the method, two message texts and the response reader differ. A fix to timeout or cancel handling must be made four times.
 - **Proposed Refactor:** One private function `requestParcels` in the same file that takes those differences. Exported functions keep their signatures, messages and error types.
 - **Verification Plan:** `test:map` (covers success, 404, 5xx, 4xx, network failure, timeout, cancel, sample mode), lint, types, build, browser create/edit/delete.
+- **Files changed:** `frontend/src/services/farmMapService.ts` (390 → 303 lines).
+- **Verified:** old and new versions compared in 2,520 cases (operation × data mode × 20 server outcomes × cancel timing): same requests, results, error classes, messages and listener cleanup. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-02: Crop and soil lookup is copied five times with `as any`
 - **Status:** `[ ] Pending`
