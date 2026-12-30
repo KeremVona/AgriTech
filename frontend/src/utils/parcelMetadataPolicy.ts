@@ -174,6 +174,17 @@ export function findSoil(...candidates: unknown[]): SoilDefinition | undefined {
 }
 
 
+/** Finds the crop named by a form or GeoJSON record: names win over ids, camelCase over snake_case. */
+export function findCropIn(record: object): CropDefinition | undefined {
+  const r = record as Record<string, unknown>;
+  return findCrop(r.cropName, r.crop_name, r.crop, r.cropId, r.crop_id);
+}
+
+/** Same as findCropIn, for the soil profile. */
+export function findSoilIn(record: object): SoilDefinition | undefined {
+  const r = record as Record<string, unknown>;
+  return findSoil(r.soilProfileName, r.soil_profile_name, r.soil, r.soilProfileId, r.soil_profile_id);
+}
 
 /**
  * Calculates Days After Planting (DAP) and determines the physiological growth stage.
@@ -321,13 +332,7 @@ export function validateParcelForm(
     errors.name = 'Parcel name is required';
   }
 
-  const matchedCrop = findCrop(
-    data.cropName,
-    (data as any)?.crop_name,
-    data.crop,
-    data.cropId,
-    (data as any)?.crop_id,
-  );
+  const matchedCrop = findCropIn(data);
   const hasValidCrop = Boolean(matchedCrop);
 
   if (!hasValidCrop) {
@@ -336,13 +341,7 @@ export function validateParcelForm(
     errors.crop = 'Please select a valid crop';
   }
 
-  const matchedSoil = findSoil(
-    data.soilProfileName,
-    (data as any)?.soil_profile_name,
-    data.soil,
-    data.soilProfileId,
-    (data as any)?.soil_profile_id,
-  );
+  const matchedSoil = findSoilIn(data);
   const hasValidSoil = Boolean(matchedSoil);
 
   if (!hasValidSoil) {
@@ -389,20 +388,8 @@ export function buildParcelCreatePayload(
   data: ParcelFormData,
   geometry?: any,
 ): Record<string, any> {
-  const matchedCrop = findCrop(
-    data.cropName,
-    (data as any)?.crop_name,
-    data.crop,
-    data.cropId,
-    (data as any)?.crop_id,
-  );
-  const matchedSoil = findSoil(
-    data.soilProfileName,
-    (data as any)?.soil_profile_name,
-    data.soil,
-    data.soilProfileId,
-    (data as any)?.soil_profile_id,
-  );
+  const matchedCrop = findCropIn(data);
+  const matchedSoil = findSoilIn(data);
 
   const cropId = matchedCrop
     ? (CROP_UUID_BY_ID[matchedCrop.id] ?? matchedCrop.id)

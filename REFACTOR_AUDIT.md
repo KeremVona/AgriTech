@@ -38,13 +38,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** old and new versions compared in 2,520 cases (operation × data mode × 20 server outcomes × cancel timing): same requests, results, error classes, messages and listener cleanup. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-02: Crop and soil lookup is copied five times with `as any`
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `findCrop(...)` / `findSoil(...)` calls in `utils/parcelMetadataPolicy.ts` (`validateParcelForm`, `buildParcelCreatePayload`), `utils/parcelDrawerState.ts` (`getInitialDrawerFormData`, `buildDrawerSubmitData`), `services/farmMapService.ts` (`buildOptimisticFeature`)
 - **Impact:** High
 - **Risk:** Low
 - **Evidence:** The same five-field list, in the same order, appears five times for crops and five times for soils. The order decides which value wins, so one edited copy would make the form and the saved request disagree. 16 `as any` casts exist only for this.
 - **Proposed Refactor:** `findCropIn(record)` and `findSoilIn(record)` next to `findCrop` / `findSoil`, holding the field order once.
 - **Verification Plan:** `test_parcel_metadata`, `test_parcel_drawer`, `test_farm_map_crud`, types, lint, build.
+- **Files changed:** `frontend/src/utils/parcelMetadataPolicy.ts`, `frontend/src/utils/parcelDrawerState.ts`, `frontend/src/services/farmMapService.ts`. 10 copies → 2 helpers, 16 `as any` removed.
+- **Verified:** old and new form, payload and drawer functions compared on 168,076 inputs (every mix of 7 values in the 5 crop fields and the 5 soil fields), plus the 2,520 service cases: identical. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-03: The "where do writes go" rule is copied three times
 - **Status:** `[ ] Pending`

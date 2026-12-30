@@ -2,7 +2,7 @@ import { sampleFarmMap } from '../data/sampleFarmMap.ts';
 import type { GisDataMode, ParcelMapData } from '../types/farmMap.ts';
 import type { ParcelFormData } from '../types/parcelMetadata.ts';
 import { parseParcelCollection } from '../utils/farmMapGeometry.ts';
-import { buildParcelCreatePayload, findCrop, findSoil } from '../utils/parcelMetadataPolicy.ts';
+import { buildParcelCreatePayload, findCropIn, findSoilIn } from '../utils/parcelMetadataPolicy.ts';
 
 export const PARCELS_WRITE_PATH = '/api/v1/parcels';
 
@@ -31,20 +31,8 @@ function buildOptimisticFeature<G extends GeoJSON.Polygon | GeoJSON.MultiPolygon
   areaHa: number,
   fieldId?: string | null
 ): GeoJSON.Feature<G> {
-  const matchedCrop = findCrop(
-    parcel.cropName,
-    (parcel as any)?.crop_name,
-    parcel.crop,
-    parcel.cropId,
-    (parcel as any)?.crop_id,
-  );
-  const matchedSoil = findSoil(
-    parcel.soilProfileName,
-    (parcel as any)?.soil_profile_name,
-    parcel.soil,
-    parcel.soilProfileId,
-    (parcel as any)?.soil_profile_id,
-  );
+  const matchedCrop = findCropIn(parcel);
+  const matchedSoil = findSoilIn(parcel);
 
   const cropName = matchedCrop?.name || parcel.cropName || (parcel as any)?.crop_name || parcel.crop || null;
   const cropId = matchedCrop?.id || parcel.cropId || (parcel as any)?.crop_id || null;

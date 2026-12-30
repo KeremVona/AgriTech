@@ -6,8 +6,8 @@ import type { ParcelMetrics } from '../types/farmMapDrawing.ts';
 import {
   CROPS,
   SOILS,
-  findCrop,
-  findSoil,
+  findCropIn,
+  findSoilIn,
   validateParcelForm,
 } from './parcelMetadataPolicy.ts';
 
@@ -36,13 +36,7 @@ export function getInitialDrawerFormData(
   const name = typeof raw.name === 'string' ? raw.name : '';
 
   // Extract crop
-  const matchedCrop = findCrop(
-    raw.cropName,
-    raw.crop_name,
-    raw.crop,
-    raw.cropId,
-    raw.crop_id,
-  );
+  const matchedCrop = findCropIn(raw);
 
   let cropId = matchedCrop ? matchedCrop.id : (raw.cropId ?? raw.crop_id ?? '');
   let cropName = matchedCrop ? matchedCrop.name : (raw.cropName ?? raw.crop_name ?? raw.crop ?? '');
@@ -56,13 +50,7 @@ export function getInitialDrawerFormData(
   }
 
   // Extract soil
-  const matchedSoil = findSoil(
-    raw.soilProfileName,
-    raw.soil_profile_name,
-    raw.soil,
-    raw.soilProfileId,
-    raw.soil_profile_id,
-  );
+  const matchedSoil = findSoilIn(raw);
 
   let soilProfileId = matchedSoil ? matchedSoil.id : (raw.soilProfileId ?? raw.soil_profile_id ?? '');
   let soilProfileName = matchedSoil ? matchedSoil.name : (raw.soilProfileName ?? raw.soil_profile_name ?? raw.soil ?? '');
@@ -148,25 +136,13 @@ export function formatAreaSummary(metrics?: ParcelMetrics | null): AreaSummarySt
  */
 export function buildDrawerSubmitData(data: Partial<ParcelFormData>): ParcelFormData {
   const name = (data.name ?? '').trim();
-  const matchedCrop = findCrop(
-    data.cropName,
-    (data as any)?.crop_name,
-    data.crop,
-    data.cropId,
-    (data as any)?.crop_id,
-  );
+  const matchedCrop = findCropIn(data);
 
   const cropId = matchedCrop ? matchedCrop.id : (data.cropId || '');
   const cropName = matchedCrop ? matchedCrop.name : (data.cropName || data.crop || '');
   const crop = matchedCrop ? matchedCrop.name : (data.crop || cropName);
 
-  const matchedSoil = findSoil(
-    data.soilProfileName,
-    (data as any)?.soil_profile_name,
-    data.soil,
-    data.soilProfileId,
-    (data as any)?.soil_profile_id,
-  );
+  const matchedSoil = findSoilIn(data);
 
   const soilProfileId = matchedSoil ? matchedSoil.id : (data.soilProfileId || '');
   const soilProfileName = matchedSoil ? matchedSoil.name : (data.soilProfileName || data.soil || '');
