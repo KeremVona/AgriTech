@@ -114,13 +114,15 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Result:** script time for 200 slider inputs 189 → 106 ms (−44%; three alternating runs each, 187/190/190 against 98/106/108). The timeline position is still kept after switching crop (42 stays 42). Tests, lint and type check pass.
 
 ### PERF-08: Do not redraw the chart when other water data refreshes
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `ParcelTelemetryChart` in `frontend/src/components/Irrigation/ParcelTelemetryChart.tsx:93`
 - **Impact:** Low to medium. Constant background work while the page is open, which matters on phones.
 - **Risk:** Low
 - **Root Cause:** The budget and 24 h polls each update the page twice (loading, then data). Each update re-renders the Recharts tree although the chart's props did not change; it has its own 60 s poll.
 - **Proposed Fix:** `React.memo` on the chart.
 - **Verification Plan:** Script time over 25 s of polling.
+- **Files changed:** `frontend/src/components/Irrigation/ParcelTelemetryChart.tsx`
+- **Result:** script time over 25 s of 5 s polling 206 / 246 → 15 / 13 ms (two runs each, before and after side by side). The first baseline run gave 141 ms. The chart keeps its own 60 s refresh and still follows the page's Refresh button through `refreshToken`. Tests, lint and type check pass.
 
 ### PERF-09: Show the map before the drawing library loads
 - **Status:** `[ ] Pending`

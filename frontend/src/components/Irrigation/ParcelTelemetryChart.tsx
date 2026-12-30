@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   ComposedChart,
@@ -89,12 +89,12 @@ function LegendItem({ color, label, kind }: { color: string; label: string; kind
   );
 }
 
-/** Dual-axis soil moisture / water input chart (TODO-307). */
-export function ParcelTelemetryChart(props: ParcelTelemetryChartProps): React.JSX.Element {
+/** Dual-axis soil moisture / water input chart (TODO-307). Memoized: the page re-renders on every budget and valve poll. */
+export const ParcelTelemetryChart = memo(function ParcelTelemetryChart(props: ParcelTelemetryChartProps): React.JSX.Element {
   const config = props.config ?? DEFAULT_IRRIGATION_CONFIG.config;
   if (config === null) return <ErrorNotice message={DEFAULT_IRRIGATION_CONFIG.error ?? 'Irrigation configuration error.'} />;
   return <TelemetryChartBody {...props} config={config} />;
-}
+});
 
 function TelemetryChartBody({ parcelId, config, hints, onSourceChange, refreshToken = 0, headingId }: ParcelTelemetryChartProps & { config: IrrigationConfig }) {
   const [timeWindow, setTimeWindow] = useState<TelemetryWindow>('7d');
