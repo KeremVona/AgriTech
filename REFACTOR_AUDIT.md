@@ -1,0 +1,160 @@
+# Refactor Audit: frontend
+
+Scope: `frontend/` only. `backend/` belongs to another team member and was only searched for references. `ml-service/` was not audited.
+Branch: `refactor/frontend-debt`, from `main` at `d9b2f47`.
+
+## Codebase map
+
+- **Stack:** React 19, React Router 7, Vite 8, Tailwind 4, TypeScript 6, Leaflet + Geoman, Turf, Recharts, WebGL. Hosted on Netlify.
+- **Entry points:** `index.html` → `src/main.tsx` → `src/App.tsx`. Every page except the landing page is `React.lazy`.
+- **Layers:** `pages/` → `components/`, `hooks/` → `services/` → `utils/`, `models/` → `types/`. `utils/` and `models/` are pure, so Node can test them without a browser.
+- **Dynamic loading:** `React.lazy` routes, a lazy chart, a lazy map drawing manager, and blog posts found with `import.meta.glob`.
+- **Tests:** plain Node scripts in `scripts/`. Most import `src/**/*.ts` directly. **Four read source files as text** (`test_production_assembly`, `test_landing_content`, `test_progression_links`, `verify_assets`), so a symbol can be in use without any import.
+- **No component tests exist.** Page behaviour was therefore checked with a scripted headless Chrome run.
+
+## Baseline (before any change)
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Tests | `npm test` | exit 0 (29 script runs) |
+| Lint | `npm run lint` | exit 0 |
+| Types + build | `npm run build` | exit 0 |
+
+Static tools (run from outside the project, nothing installed in it): knip for unused code, madge for circular imports, jscpd for copies. Every "unused" result was re-checked by hand with a search over `src`, `scripts`, configs and docs, because knip did not notice use from the tests.
+
+---
+
+## Findings
+
+### DEBT-01: Request, timeout and cancel code is copied four times in the parcel service
+- **Status:** `[ ] Pending`
+- **Location:** `frontend/src/services/farmMapService.ts`: `loadParcelMapData`, `saveParcel`, `updateParcelMetadata`, `deleteParcelBoundary`
+- **Impact:** High
+- **Risk:** Low
+- **Evidence:** Each function repeats the same ~45 lines: `AbortController`, `cancelled` promise, 5,000 ms timer, network error wrapping, the 404/5xx rule, `Promise.race`, and `finally` cleanup. Only the URL, the method, two message texts and the response reader differ. A fix to timeout or cancel handling must be made four times.
+- **Proposed Refactor:** One private function `requestParcels` in the same file that takes those differences. Exported functions keep their signatures, messages and error types.
+- **Verification Plan:** `test:map` (covers success, 404, 5xx, 4xx, network failure, timeout, cancel, sample mode), lint, types, build, browser create/edit/delete.
+
+### DEBT-02: Crop and soil lookup is copied five times with `as any`
+- **Status:** `[ ] Pending`
+- **Location:** `findCrop(...)` / `findSoil(...)` calls in `utils/parcelMetadataPolicy.ts` (`validateParcelForm`, `buildParcelCreatePayload`), `utils/parcelDrawerState.ts` (`getInitialDrawerFormData`, `buildDrawerSubmitData`), `services/farmMapService.ts` (`buildOptimisticFeature`)
+- **Impact:** High
+- **Risk:** Low
+- **Evidence:** The same five-field list, in the same order, appears five times for crops and five times for soils. The order decides which value wins, so one edited copy would make the form and the saved request disagree. 16 `as any` casts exist only for this.
+- **Proposed Refactor:** `findCropIn(record)` and `findSoilIn(record)` next to `findCrop` / `findSoil`, holding the field order once.
+- **Verification Plan:** `test_parcel_metadata`, `test_parcel_drawer`, `test_farm_map_crud`, types, lint, build.
+
+### DEBT-03: The "where do writes go" rule is copied three times
+- **Status:** `[ ] Pending`
+- **Location:** `frontend/src/pages/FieldMapPage.tsx`: `deleteParcel`, `persistShape`, `handleDrawerSave`
+- **Impact:** High
+- **Risk:** Low
+- **Evidence:** Three identical blocks build `effectiveConfig` (with a hard-coded fallback URL) and `writeMode`. This rule decides whether a user's change reaches the server or stays local.
+- **Proposed Refactor:** Compute `apiBaseUrl` and `writeMode` once in the component.
+- **Verification Plan:** types, lint, build, browser create/edit/delete/reshape in API and sample modes.
+
+### DEBT-04: Types files import the helpers that import them (5 circular imports)
+- **Status:** `[ ] Pending`
+- **Location:** `frontend/src/types/farmMapDrawing.ts:27-40`, `frontend/src/types/parcelMetadata.ts:65-88`
+- **Impact:** Medium
+- **Risk:** Low
+- **Evidence:** madge reports 5 cycles, for example `types/parcelMetadata.ts` ↔ `utils/parcelStyling.ts`. They come from re-exports at the end of both files. Nobody uses those re-exports: all 17 importers in `src` take types only, and no script imports either file.
+- **Proposed Refactor:** Delete the re-export blocks.
+- **Verification Plan:** repo search, types, `test:map`, build, madge shows 0 cycles.
+
+### DEBT-05: Unused files
+- **Status:** `[ ] Pending`
+- **Location:** `src/App.css`, `src/components/Irrigation/index.ts`, `src/components/DiseaseProgressionViewer/DiagnosticOverlayCard.tsx`, `src/components/DiseaseProgressionViewer/ProgressionSlider.tsx`
+- **Impact:** Medium
+- **Risk:** Low
+- **Evidence:** `App.css` holds one comment and is not imported. The Irrigation index has no importer. The two components (291 lines) appear only in the viewer's `index.ts`, which no app code imports. No test or doc names them.
+- **Proposed Refactor:** Delete the four files and the four matching lines in the viewer's `index.ts`.
+- **Verification Plan:** repo search, `test:assembly`, types, build.
+
+### DEBT-06: Parcel ID matching is written out six times
+- **Status:** `[ ] Pending`
+- **Location:** `pages/FieldMapPage.tsx` (`drawerMetrics`, `handlePolygonDelete`, `handleDrawerSave`), `utils/farmMapPage.ts` (`removeDrawnParcel`, `updateParcelInCollection`)
+- **Impact:** Medium
+- **Risk:** Low
+- **Evidence:** Five copies of "turn `feature.id` and `properties.id` into text and compare with the target", plus a set-based variant in the `collection` memo. The rule exists because IDs can be text or numbers and sit in two places.
+- **Proposed Refactor:** One `matchesParcelId(feature, id)` in `utils/farmMapPage.ts` for the five equal copies. The set-based variant and `applyGeometryOverrides` ask a different question and stay.
+- **Verification Plan:** `test_farm_map_page`, `test_farm_map_crud` (both ID locations and numeric IDs), types, build, browser run.
+
+### DEBT-07: Production studio code is named "Experimental", with a second set of names and types
+- **Status:** `[ ] Pending`
+- **Location:** `services/progressionService.ts`, `hooks/useProgressionData.ts`, `types/progression.ts`
+- **Impact:** Medium
+- **Risk:** Medium
+- **Evidence:** Five things have two exported names each, for example `getExperimentalCropProgression` and `getCropProgression`. The file itself calls the second set "canonical production aliases". `ExperimentalCropProgressionData` and `ExperimentalProgressionManifest` are field-for-field copies of `CropProgressionData` and `ProgressionManifest`.
+- **Proposed Refactor:** Keep the production names and the types in `types/progression.ts`; delete the "Experimental" names. One test imports an old name and gets the new one. The `/progression-experimental/` asset folder, the old redirect route and the manifest `version` text are visible outside the code and stay.
+- **Verification Plan:** repo search, `test:crops`, `test:assembly`, types, build, browser studio run.
+
+### DEBT-08: Styling code contains a workaround that only serves the test
+- **Status:** `[ ] Pending`
+- **Location:** `frontend/src/utils/parcelStyling.ts`: `resolveParcelFeatureStyle`; `frontend/scripts/test_parcel_styling.js:110,112,123`
+- **Impact:** Medium
+- **Risk:** Low
+- **Evidence:** The function sets `stroke: true, fill: true`, then replaces both with hidden getters that return colours "so consumers asserting style.stroke/style.fill receive the resolved strings". The only such consumers are three test lines. Leaflet copies options with `for…in`, which skips hidden properties, so it never sees them. `color` and `fillColor` already hold the same values.
+- **Proposed Refactor:** Remove both properties and the getters. The three test lines check `color` / `fillColor`, with the same expected values.
+- **Verification Plan:** compare the visible properties before and after for all palettes, `test_parcel_styling`, types, build, browser check of the drawn outline attributes.
+
+### DEBT-09: The frontend README describes features and details that do not exist
+- **Status:** `[ ] Pending`
+- **Location:** `frontend/README.md`
+- **Impact:** Medium
+- **Risk:** Low
+- **Evidence:** It lists a Three.js 3D plant explorer and a regional risk map; neither exists in `src` or `package.json`. It says soils are Clay / Loam / Sandy Loam / Silt Loam (code: Sand / Sandy Loam / Silt / Clay), crop cards show emoji and family badges (they show a colour dot and a name), labels look like `🍅 Tomato • North Field (1.45 ha)` (code: `North Field · Tomato`), the selected class is `farm-map-parcel-selected` (code: `ag-parcel-polygon-selected`), delete is "instant" (it asks first), and Geoman is in the page chunk (it is separate).
+- **Proposed Refactor:** Correct those statements only. No rewrite.
+- **Verification Plan:** check each new statement against the code.
+
+### DEBT-10: Small leftovers: duplicate view-mode types and a misplaced comment
+- **Status:** `[ ] Pending`
+- **Location:** `DiseaseProgressionViewer.tsx:39-40`, `DiseaseProgressionViewer/types.ts:11`, `utils/timelapseRecorder.ts:131`
+- **Impact:** Low
+- **Risk:** Low
+- **Evidence:** `TrajectoryViewMode` is declared twice; `FoliarViewMode` is a copy of `ProgressionViewMode`; `ComparisonMode` is never used. The comment "Wrap recording execution in Promise" sits above unrelated code.
+- **Proposed Refactor:** Use the types from `types.ts`, delete the copies, the unused type and the comment.
+- **Verification Plan:** repo search, types, `test:canvas`, `test:assembly`, build.
+
+### DEBT-11: `FieldMapPage` does too many jobs
+- **Status:** `[ ] Deferred (Needs Approval)`
+- **Location:** `frontend/src/pages/FieldMapPage.tsx`: `FieldMapView`
+- **Impact:** High
+- **Risk:** High
+- **Evidence:** One component holds 11 state values, local edits on top of server data, all server writes, drawer data and the full page layout (about 580 lines). State values depend on each other: `pendingParcel`, `drawnParcels`, `selectedParcel` and `drawerMode` must change together.
+- **Proposed Refactor:** Move the edit state and the writes into a `useParcelEditing` hook, leaving layout in the page.
+- **Why deferred:** it rewrites a core module that has no component tests. Add tests for create, edit, reshape, delete and failed save first.
+
+### DEBT-12: `ProgressionCanvasViewport` and the viewer `index.ts` are unused but a test requires them
+- **Status:** `[ ] Deferred (Needs Approval)`
+- **Location:** `DiseaseProgressionViewer/ProgressionCanvasViewport.tsx` (294 lines), `DiseaseProgressionViewer/index.ts`, `scripts/test_production_assembly.js:52-76`
+- **Impact:** Medium
+- **Risk:** High
+- **Evidence:** No app code uses either file; the page renders `DiseaseProgressionViewer.tsx`, which has its own canvas code. But the test demands 16 names in `index.ts`, and the design spec names the component.
+- **Proposed Refactor:** Delete both files and test 2 of the assembly script.
+- **Why deferred:** it means removing a written project requirement, not only dead code.
+
+### DEBT-13: One parcel form type carries two or three names for each value
+- **Status:** `[ ] Deferred (Needs Approval)`
+- **Location:** `types/parcelMetadata.ts` (`ParcelFormData`), `utils/parcelDrawerState.ts`, `utils/parcelMetadataPolicy.ts`, `services/farmMapService.ts`
+- **Impact:** Medium
+- **Risk:** High
+- **Evidence:** A crop name may arrive as `cropName`, `crop` or `crop_name`; the same holds for soil, date and field. This is the root cause of DEBT-02 and most remaining `any`.
+- **Proposed Refactor:** Convert server data to one shape where it enters the app, then drop the extra names.
+- **Why deferred:** it changes what these functions accept, and the tests fix today's behaviour for every name.
+
+## Looked at and left alone
+
+- **Request code in `irrigationService.ts`** resembles DEBT-01, but after that fix only two copies remain, with different error classes and rules. Two is not enough to share.
+- **Base URL check** (`utils/farmMapPage.ts`, `utils/irrigationConfig.ts`), **Replay button** (two landing demos), **pending-parcel discard** and **drawn-shape update** (`FieldMapPage`), **texture cleanup** (`ProgressionShaderRenderer`): two copies each.
+- **`treatmentBranchingModel.ts` and `progressionService.ts`** are long because they hold data tables.
+- **Exports used only in their own file** (about 30): harmless; removing `export` would be churn.
+- **TODO comments** in `content/about.ts` and `content/legal.ts` are the owner's notes about missing content.
+
+---
+
+## Discovered Bugs
+
+Found while reading. **Not fixed**, because this task must not change behaviour.
+
+_See the end of this file; entries are added as they are confirmed._
