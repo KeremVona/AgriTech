@@ -115,13 +115,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** old and new compared on 126 styles, read the way Leaflet reads them: identical. Scripted Chrome run: outline attributes and computed colours are identical for plain, selected and deselected parcels. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-09: The frontend README describes features and details that do not exist
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/README.md`
 - **Impact:** Medium
 - **Risk:** Low
 - **Evidence:** It lists a Three.js 3D plant explorer and a regional risk map; neither exists in `src` or `package.json`. It says soils are Clay / Loam / Sandy Loam / Silt Loam (code: Sand / Sandy Loam / Silt / Clay), crop cards show emoji and family badges (they show a colour dot and a name), labels look like `🍅 Tomato • North Field (1.45 ha)` (code: `North Field · Tomato`), the selected class is `farm-map-parcel-selected` (code: `ag-parcel-polygon-selected`), delete is "instant" (it asks first), and Geoman is in the page chunk (it is separate).
 - **Proposed Refactor:** Correct those statements only. No rewrite.
 - **Verification Plan:** check each new statement against the code.
+- **Files changed:** `frontend/README.md` (11 statements).
+- **Verified:** each new statement checked against the code; the backend irrigation paths were matched to the controller routes (response shapes were not compared). "3D explorer" and "risk engine" are now marked as planned, as in the project design documents. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-10: Small leftovers: duplicate view-mode types and a misplaced comment
 - **Status:** `[x] Done`
@@ -173,6 +175,22 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 
 ## Discovered Bugs
 
-Found while reading. **Not fixed**, because this task must not change behaviour.
+All three existed before this work and were confirmed on the original build. **Not fixed**, because this task must not change behaviour.
 
-_See the end of this file; entries are added as they are confirmed._
+### BUG-01: Dragging a parcel sends the same save request twice
+- **Location:** `frontend/src/components/FarmMap/FarmMapContainer.tsx`, `onEachFeature`: the `pm:edit` and `pm:dragend` handlers
+- **Evidence:** One drag in a scripted Chrome run (API mode) sent two identical `PUT /api/v1/parcels/p66` requests. Geoman fires both events for a drag, and both handlers save.
+- **Effect:** Twice the server writes. If the server fails, the undo also runs twice.
+- **Likely fix:** Save on one of the two events for a drag. Check that vertex edits still save.
+
+### BUG-02: Wrong area for parcels with several parts or with holes
+- **Location:** `frontend/src/pages/FieldMapPage.tsx`, `drawerMetrics`; `frontend/src/utils/farmMapPage.ts`, `geometryAreaHa`
+- **Evidence:** The edit drawer measures only the first part: a two-part parcel of 4.87 ha shows 0.97 ha. `geometryAreaHa` ignores holes: a parcel of 7.80 ha counts as 8.77 ha after a reshape. The map label code (`resolveAreaHa` in `ParcelCentroidLabelsLayer.tsx`) handles both cases.
+- **Effect:** The page shows a wrong area. The area is not sent to the server.
+- **Likely fix:** Use the label's area rule in all three places.
+
+### BUG-03: A parcel can look selected when it is not
+- **Location:** `frontend/src/components/FarmMap/FarmMapContainer.tsx`, `ParcelLayer`
+- **Evidence:** Steps: open a parcel, delete it while the server fails, press Cancel, then drag another parcel. The first parcel gets the thick "selected" outline again although nothing is selected. The map layer keeps the style function it was created with and uses it on the next refill.
+- **Effect:** Visual only.
+- **Likely fix:** Apply the current style again after each refill.

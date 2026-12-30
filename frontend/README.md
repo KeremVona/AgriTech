@@ -8,8 +8,10 @@ The client application powers farm managers and field workers with interactive s
 
 - **GIS Field Map (Core)**: Full-viewport interactive spatial map powered by Leaflet and React Leaflet, displaying RFC 7946 GeoJSON parcel boundaries over satellite imagery and street cartography.
 - **Disease Progression Studio**: WebGL/Canvas leaf disease progression cross-dissolve engine and epidemiological microclimate simulation.
-- **3D Plant Anatomy Explorer**: Three.js / React Three Fiber interactive low-poly crop models with anatomical hotspot callouts.
-- **Regional Risk Engine**: Türkiye 7-region / 81-province climate risk choropleth dashboard.
+- **Leaf Diagnostics**: Leaf photo upload with on-page checks, sent to the ML service for a disease diagnosis.
+- **Parcel Water Dashboard**: Soil moisture, irrigation forecast and valve control for one parcel.
+
+Planned, not built yet: 3D Plant Anatomy Explorer and Regional Risk Engine.
 
 ---
 
@@ -41,7 +43,7 @@ Delivered in **TODO-207**, **TODO-208**, and **TODO-209**, the Field GIS Map pro
   - Bottom Safe Zone: 72px mobile margin (`calc(72px + env(safe-area-inset-bottom))`) prevents Leaflet attribution and HUD controls from colliding with mobile system gestures or navigation bars.
   - Accessible touch targets: All interactive controls satisfy the minimum 48 × 48 px mobile touch standard with visible focus rings.
 - **Code Splitting**:
-  - `FieldMapPage` is lazily loaded via `React.lazy()` in `App.tsx`, sequestering Leaflet, Geoman, and Turf.js into a dedicated chunk to keep the initial application bundle lean.
+  - `FieldMapPage` is lazily loaded via `React.lazy()` in `App.tsx`, which keeps Leaflet and Turf.js out of the initial bundle. Geoman loads separately (`FarmMapDrawingManager`) after the map is visible.
 
 ### Interactive Vector Polygon Drawing (TODO-208)
 - **Geoman Drawing Engine & Custom Toolbar**:
@@ -50,7 +52,7 @@ Delivered in **TODO-207**, **TODO-208**, and **TODO-209**, the Field GIS Map pro
     - `[Draw Polygon]` — Interactive polygon drawing with precision rubber-band guide line (`2px dashed #0F766E`) and vertex snapping (20px snap distance).
     - `[Edit Vertices]` — Move vertex nodes or click midpoints to reshape existing boundaries.
     - `[Drag Parcel]` — Translate entire parcel boundaries across the spatial canvas.
-    - `[Delete Parcel]` — Direct removal mode with instant deletion feedback.
+    - `[Delete Parcel]` — Removes the clicked parcel; a saved parcel is deleted only after a confirmation.
     - `[Cancel / Finish]` — Reset any active tool back to idle.
 - **Precision Ag Styling & Custom Handles**:
   - High-visibility Bio-Teal stroke (`#0F766E`, 2px dashed during drawing, 2px solid rendered) with 14% translucent fill (`rgba(15, 118, 110, 0.14)`).
@@ -86,8 +88,8 @@ Delivered in **TODO-207**, **TODO-208**, and **TODO-209**, the Field GIS Map pro
   - **Geometry Metrics Summary**: Live banner displaying computed area in hectares, acres, perimeter in meters, and vertex count.
   - **Form Controls & Domain Fields**:
     - **Parcel Name**: Required text input with real-time whitespace and length validation.
-    - **Crop Selector (`<CropSelector />`)**: Visual radio card grid featuring 4 canonical crops (`Tomato`, `Corn`, `Potato`, `Apple`) with distinct emoji, botanical family badges (`Solanaceae`, `Poaceae`), and active palette borders.
-    - **Soil Texture Profile (`<SoilSelector />`)**: 4 canonical soil textures (`Clay`, `Loam`, `Sandy Loam`, `Silt Loam`) displaying volumetric field capacity (θ_FC) and agronomic descriptions.
+    - **Crop Selector (`<CropSelector />`)**: Radio card grid of 4 crops (`Tomato`, `Corn`, `Potato`, `Apple`), each with a dot in its map color.
+    - **Soil Texture Profile (`<SoilSelector />`)**: 4 soil textures (`Sand`, `Sandy Loam`, `Silt`, `Clay`), each with its volumetric field capacity (θ_FC) and a short hint.
     - **Planting Date & DAP Badge**: Date picker with live calculation of Days After Planting (DAP) and phenological growth stage badge (`Pre-Planting`, `Early / Germination`, `Development Stage`, `Mid-Season / Flowering`, or `Late / Maturity`).
 - **Dynamic Crop Color Categorization (`CROP_PALETTES`)**:
   - Distinct agronomic color palettes mapped dynamically across vector polygon boundaries:
@@ -96,12 +98,12 @@ Delivered in **TODO-207**, **TODO-208**, and **TODO-209**, the Field GIS Map pro
     - **Potato**: `#8B5CF6` (Purple) — Stroke `#8B5CF6`, Fill `rgba(139, 92, 246, 0.18)`
     - **Apple**: `#EC4899` (Rose/Pink) — Stroke `#EC4899`, Fill `rgba(236, 72, 153, 0.18)`
     - **Unassigned / Fallback**: `#0F766E` (Bio-Teal) — Stroke `#0F766E`, Fill `rgba(15, 118, 110, 0.18)`
-  - **Selected Polygon State**: High-contrast 3px stroke with dedicated white/accent outline (`farm-map-parcel-selected`) to clearly distinguish the active parcel during inspection or editing.
+  - **Selected Polygon State**: 3px stroke in the crop's darker color with a soft glow (`ag-parcel-polygon-selected`) to clearly distinguish the active parcel during inspection or editing.
 - **Persistent Centroid Tooltip Micro-Badges (`<ParcelCentroidLabelsLayer />`)**:
   - **Polygon Centroid Mathematics**: Implements signed area center-of-mass formula (`calculatePolygonCentroid`) to accurately place labels at the true geometric center of arbitrary convex and concave polygon boundaries.
   - **Zoom Density Threshold**: Micro-badges automatically toggle density based on map zoom:
-    - **Zoom ≥ 14**: Detailed micro-badges rendered at parcel centroids displaying crop emoji, crop name, parcel title, and computed area (e.g. `🍅 Tomato • North Field (1.45 ha)`).
-    - **Zoom < 14**: Badges declutter or hide to avoid visual collisions when viewing regional or farm-wide extents.
+    - **Zoom ≥ 14**: Detailed micro-badges rendered at parcel centroids displaying a crop color dot, parcel name and crop, then area and soil (e.g. `North Field · Tomato` / `1.45 ha · Clay`). A parcel too narrow on screen for its label shows only the dot, unless it is selected.
+    - **Zoom < 14**: Every badge collapses to a dot.
   - **Synchronized Interaction**: Clicking a centroid badge selects the parcel and opens the `<ParcelMetadataDrawer />` in edit mode.
 - **Spatial CRUD API & Offline Resilience (`farmMapService.ts`)**:
   - **Endpoints & Operations**:
@@ -135,7 +137,7 @@ All maths and state transitions live in tested pure modules: `models/waterBalanc
 
 Polling: water budget, valve status and the gauge's 24 h feed every `VITE_IRRIGATION_POLL_MS` (default 15000, min 5000); the chart every 60 s. Polling pauses while the tab is hidden and refreshes on return.
 
-### Proposed backend contract (not yet implemented — TODO-301–306)
+### Backend contract (`IrrigationController`, `ValveActuatorController`)
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/parcels/{id}/water-budget` | Soil constants, current moisture, hours until trigger, flow rate |
@@ -216,7 +218,7 @@ The frontend employs unit test suites, static analysis, and type checking:
 # Run every frontend test suite (all test:* scripts, including the referenced-asset check)
 npm test
 
-# Run GIS Field Map test suite (217 tests: geometry, bounds, service policies, routing, drawing topology, HUD policies, metadata policies, styling tokens, drawer state, and spatial CRUD)
+# Run GIS Field Map test suite (geometry, bounds, service policies, routing, drawing topology, HUD policies, metadata policies, styling tokens, drawer state, and spatial CRUD)
 npm run test:map
 
 # Run Parcel Water Dashboard suites (water balance, chart model, valve control, sample data, service/config/routes)
