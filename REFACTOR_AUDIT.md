@@ -104,13 +104,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** manifest, crop lookup and stage lookup compared with the original (1,768 slider positions): identical. Scripted Chrome run over 8 crops × 3 view modes: same page text and same canvas pixels. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-08: Styling code contains a workaround that only serves the test
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/utils/parcelStyling.ts`: `resolveParcelFeatureStyle`; `frontend/scripts/test_parcel_styling.js:110,112,123`
 - **Impact:** Medium
 - **Risk:** Low
 - **Evidence:** The function sets `stroke: true, fill: true`, then replaces both with hidden getters that return colours "so consumers asserting style.stroke/style.fill receive the resolved strings". The only such consumers are three test lines. Leaflet copies options with `for…in`, which skips hidden properties, so it never sees them. `color` and `fillColor` already hold the same values.
 - **Proposed Refactor:** Remove both properties and the getters. The three test lines check `color` / `fillColor`, with the same expected values.
 - **Verification Plan:** compare the visible properties before and after for all palettes, `test_parcel_styling`, types, build, browser check of the drawn outline attributes.
+- **Files changed:** `frontend/src/utils/parcelStyling.ts`, `frontend/scripts/test_parcel_styling.js` (3 duplicate assertions removed; the lines next to them already check `color` / `fillColor`).
+- **Verified:** old and new compared on 126 styles, read the way Leaflet reads them: identical. Scripted Chrome run: outline attributes and computed colours are identical for plain, selected and deselected parcels. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-09: The frontend README describes features and details that do not exist
 - **Status:** `[ ] Pending`

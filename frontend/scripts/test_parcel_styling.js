@@ -107,9 +107,7 @@ const sampleCollection = {
 test('resolveParcelFeatureStyle maps properties.crop_name ("Potato") to stroke #8B5CF6, fill rgba(139, 92, 246, 0.18)', () => {
   const style = resolveParcelFeatureStyle(potatoFeature, false);
   assert.equal(style.color, '#8B5CF6');
-  assert.equal(style.stroke, '#8B5CF6');
   assert.equal(style.fillColor, 'rgba(139, 92, 246, 0.18)');
-  assert.equal(style.fill, 'rgba(139, 92, 246, 0.18)');
   assert.equal(style.weight, 2);
   assert.ok(style.className.includes('ag-parcel-polygon'));
   assert.ok(!style.className.includes('ag-parcel-polygon-selected'));
@@ -120,7 +118,6 @@ test('resolveParcelFeatureStyle selected state increases stroke weight to 3px an
   const selectedStyleBool = resolveParcelFeatureStyle(potatoFeature, true);
   assert.equal(selectedStyleBool.weight, 3);
   assert.equal(selectedStyleBool.color, '#6D28D9');
-  assert.equal(selectedStyleBool.stroke, '#6D28D9');
   assert.ok(selectedStyleBool.className.includes('ag-parcel-polygon-selected'));
 
   // Via matching selectedParcelId

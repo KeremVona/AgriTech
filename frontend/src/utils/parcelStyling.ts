@@ -9,8 +9,6 @@ export interface ParcelFeatureStyle {
   fillOpacity: number;
   opacity: number;
   className: string;
-  stroke?: boolean | string;
-  fill?: boolean | string;
 }
 
 export interface ParcelCentroidData {
@@ -64,37 +62,14 @@ export function resolveParcelFeatureStyle(
     ? 'ag-parcel-polygon ag-parcel-polygon-selected'
     : 'ag-parcel-polygon';
 
-  const style: ParcelFeatureStyle = {
+  return {
     color,
     weight,
     fillColor,
     fillOpacity,
     opacity,
     className,
-    stroke: true,
-    fill: true,
   };
-
-  // Provide non-enumerable stroke and fill getters so consumers asserting style.stroke/style.fill
-  // receive the resolved color/fillColor strings without breaking Leaflet's PathOptions typing.
-  Object.defineProperties(style, {
-    stroke: {
-      get() {
-        return color;
-      },
-      enumerable: false,
-      configurable: true,
-    },
-    fill: {
-      get() {
-        return fillColor;
-      },
-      enumerable: false,
-      configurable: true,
-    },
-  });
-
-  return style;
 }
 
 /**
