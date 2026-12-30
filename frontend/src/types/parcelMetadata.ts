@@ -61,29 +61,3 @@ export interface ParcelFormValidationResult {
   isValid: boolean;
   errors: Partial<Record<keyof ParcelFormData, string>>;
 }
-
-export {
-  CROP_PALETTES,
-  DEFAULT_CROP_PALETTE,
-  CROPS,
-  SOILS,
-  calculateDap,
-  validateParcelForm,
-  resolveCropPalette,
-  buildParcelCreatePayload,
-} from '../utils/parcelMetadataPolicy.ts';
-
-export {
-  calculatePolygonCentroid,
-} from '../utils/parcelCentroid.ts';
-
-export type {
-  ParcelFeatureStyle,
-  ParcelCentroidData,
-} from '../utils/parcelStyling.ts';
-
-export {
-  resolveParcelFeatureStyle,
-  extractParcelCentroidData,
-} from '../utils/parcelStyling.ts';
-

@@ -60,13 +60,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** scripted Chrome run compared with the original build: create, edit, drag and delete send the same requests with the same bodies and show the same notices, with a working and a failing server, and in sample mode. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-04: Types files import the helpers that import them (5 circular imports)
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/types/farmMapDrawing.ts:27-40`, `frontend/src/types/parcelMetadata.ts:65-88`
 - **Impact:** Medium
 - **Risk:** Low
 - **Evidence:** madge reports 5 cycles, for example `types/parcelMetadata.ts` ↔ `utils/parcelStyling.ts`. They come from re-exports at the end of both files. Nobody uses those re-exports: all 17 importers in `src` take types only, and no script imports either file.
 - **Proposed Refactor:** Delete the re-export blocks.
 - **Verification Plan:** repo search, types, `test:map`, build, madge shows 0 cycles.
+- **Files changed:** `frontend/src/types/farmMapDrawing.ts`, `frontend/src/types/parcelMetadata.ts`.
+- **Verified:** madge: 5 circular imports → 0. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-05: Unused files
 - **Status:** `[ ] Pending`
