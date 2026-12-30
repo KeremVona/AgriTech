@@ -80,12 +80,16 @@ function ParcelLayer({
     });
   };
 
+  // A new key makes <GeoJSON> build a fresh layer from `collection`; only an existing layer needs a refill.
+  const layerKey = `${collection.features.length}-${renderVersion ?? 0}`;
+  const filledLayer = useRef<L.GeoJSON>(null);
   useEffect(() => {
-    if (layer.current) {
+    if (layer.current && filledLayer.current === layer.current) {
       layer.current.clearLayers();
       layer.current.addData(collection);
     }
-  }, [collection]);
+    filledLayer.current = layer.current;
+  }, [collection, layerKey]);
 
   useEffect(() => {
     if (layer.current) {
@@ -110,7 +114,7 @@ function ParcelLayer({
 
   return (
     <GeoJSON
-      key={`${collection.features.length}-${renderVersion ?? 0}`}
+      key={layerKey}
       ref={layer}
       data={collection}
       style={styleFunction as any}

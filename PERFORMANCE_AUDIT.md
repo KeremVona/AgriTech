@@ -81,13 +81,15 @@ Measured with headless Chrome against a production build served locally with gzi
 - **New crops:** resize each `*_stage*` picture to 256×256 WebP (quality 82) into `thumbs/`. The asset test fails if one is missing.
 
 ### PERF-05: Build each parcel once when the map opens
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `ParcelLayer` in `frontend/src/components/FarmMap/FarmMapContainer.tsx:84`
 - **Impact:** Medium. 100 parcels create 200 SVG paths, with styles and event handlers, on load and whenever the parcel count changes.
 - **Risk:** Low
 - **Root Cause:** `<GeoJSON data={collection}>` already builds the layers. The effect on `[collection]` then clears them and adds them again.
 - **Proposed Fix:** Skip the refill when the layer was just created from the same collection.
 - **Verification Plan:** Count created paths (200 → 100); selecting, editing and deleting still work.
+- **Files changed:** `frontend/src/components/FarmMap/FarmMapContainer.tsx`
+- **Result:** 200 → 100 SVG paths created to show 100 parcels. In headless Chrome, corner editing, moving, drawing, discarding and deleting give the same results as before the change. Tests, lint and type check pass.
 
 ### PERF-06: Stop rebuilding every parcel label when the map pans
 - **Status:** `[ ] Pending`
