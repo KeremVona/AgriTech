@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Start from the newest `origin/main`. Finish with a pull request; a teammate reviews it before it is merged.
 - Work in `backend/` and `tests/`, plus the two documents named in Task 6. Branch: `feat/api-auth`.
 - The auth tests need PostgreSQL running: `docker compose up -d postgres`.
 - New packages, only these: `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.x (API); `Microsoft.AspNetCore.Mvc.Testing` 10.0.x (tests).
@@ -204,11 +205,11 @@
 **Files:** Modify `backend/Program.cs`, `backend/appsettings.json`, `backend/README.md`, `PROJECT_DETAILS/Database Design/COMPLETE_DATABASE_SCHEMA.md`, `PROJECT_DETAILS/Reports/Launch/BACKEND-PRODUCTION-BRIEF.md`
 
 - [ ] **Step 1:** Write the failing test `Forwarded_ip_is_used_only_from_known_proxy`: with a trusted proxy, two `X-Forwarded-For` addresses get separate login limits; from an unknown proxy the header is ignored.
-- [ ] **Step 2:** Add forwarded headers as the first middleware. Trusted networks come from `Proxy:KnownNetworks`, empty by default. Save data protection keys to `DataProtection:KeysPath` when it is set; in Production, fail at startup if it is missing. Also fail in Production when `Cors:AllowedOrigins` is empty.
+- [ ] **Step 2:** Add forwarded headers as the first middleware. Trusted networks come from `Proxy:KnownNetworks`, empty by default. Save data protection keys to `DataProtection:KeysPath` when it is set; in Production, fail at startup if it is missing. Also fail in Production when `Cors:AllowedOrigins` is empty. Do both checks with `ValidateOnStart`, as the MQTT options do, not while services are being registered: `dotnet ef` and the migration bundle build the host without these settings and must keep working. Give the Production case of the `Cookie_flags` test both settings.
 - [ ] **Step 3:** Document: the auth routes, the dev account, the password reset steps from spec §10, how to make an admin, how to disable a user (§7), and every new setting. Update the `users` table in the schema document. Add a note to the launch brief that this design replaces its "no login" decision.
 - [ ] **Step 4:** Run everything. Expected: PASS.
 - [ ] **Step 5:** Commit: `docs(backend): document accounts and hosting settings`
 
 ## Not in this plan
 
-The Dockerfile, database hosting, TLS and DNS are in the launch brief, sections 3.5, 3.9 and 3.12. They must be done before the API goes online (§9).
+Hosting, TLS and DNS are in the launch brief, sections 3.5, 3.9 and 3.12. Prepared container files already exist outside this repository (spec §9). They must be done before the API goes online (§9).

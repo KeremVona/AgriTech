@@ -1,7 +1,7 @@
 # Authentication: design
 
-**Status:** approved on the frontend side on 2026-12-30. Waiting for the backend teammate to agree to §6 and §9. Nothing is built.
-**Checked against:** `main` at `d9b2f47`, reading code only. No server was run.
+**Status:** design approved by Kerem on 2026-12-30. The backend teammate still has to agree to §6 and §9. Nothing is built.
+**Checked against:** `main` after the frontend refactor (`0334f6c`), reading code only. No API server was run.
 **Plans:** [backend](../plans/2026-12-30-authentication-backend.md) · [frontend](../plans/2026-12-30-authentication-frontend.md)
 
 ---
@@ -22,7 +22,7 @@ The deploy workflow says it directly: "The API has no login yet, so it is not on
 
 ## 2. Decisions
 
-| # | Decision | Whose call |
+| # | Decision | Status |
 |---|---|---|
 | D1 | Email and password accounts in our own database. Anyone can sign up. | Agreed |
 | D2 | ASP.NET Core Identity with a **session cookie**, not a JWT | Agreed |
@@ -144,21 +144,21 @@ Rules:
 | Person | Work |
 |---|---|
 | Backend teammate | Backend plan, then the hosting work in §9 |
-| You (frontend) | Frontend plan: session, forms, map and water pages, field creation, privacy page |
-| You (ML) | Nothing for login. The website must not send the session cookie to the ML service. Its rate limit is a separate item in the launch brief. |
-| Together | Approve §6 before either side starts |
+| Frontend teammate | Frontend plan, Tasks 1 to 5: session, forms, map and water pages, field creation |
+| Kerem | Release: frontend plan Tasks 6 and 7 (privacy text, turning it on). For the ML service, nothing for login. The website must not send the session cookie to the ML service. Its rate limit is a separate item in the launch brief. |
+| Everyone | Agree on §6. Every pull request needs a teammate's review before it is merged into `main`. |
 
 ## 9. Before starting and before going online
 
 **Before starting**
 
-1. The running refactor of the map services is finished and merged. It edits files the frontend plan needs.
+1. Done: the frontend refactor is merged into `main`. See `REFACTOR_AUDIT.md`.
 2. The missing irrigation index gets its own migration.
-3. The team approves this document.
+3. The backend teammate agrees to §6. The frontend can start before that with fake API responses, but a change to §6 changes its work.
 
 **Before turning it on at `sagrim.com`**
 
-1. The backend has a Dockerfile, a hosted database and an address at `api.sagrim.com`.
+1. The backend, its database and the message broker are hosted, and the API answers at `api.sagrim.com`. Container files for all three, including a migration step, were already prepared on 2026-12-28. They are not in this repository; ask Kerem for the `postponed-api` folder. They still need permanent storage for the cookie keys, the new settings from the backend plan, and a public address.
 2. The API reads the real visitor IP from the proxy. Otherwise all visitors share one rate limit.
 3. Cookie signing keys are stored on a permanent volume. Otherwise each deploy signs everyone out.
 4. Database and MQTT passwords are not the defaults, and PostgreSQL is not reachable from the internet.

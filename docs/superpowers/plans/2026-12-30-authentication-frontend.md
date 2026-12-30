@@ -12,7 +12,10 @@
 
 ## Global Constraints
 
-- Start only after the map service refactor on `refactor/frontend-debt` is merged. Read those files again first; it moved the shared request code.
+- Start from the newest `origin/main`. It contains the frontend refactor; `REFACTOR_AUDIT.md` explains what moved.
+- `REFACTOR_AUDIT.md` also lists three known map bugs. Do not fix them in this branch. BUG-01 means one drag sends two saves; that is not caused by this work.
+- Tasks 1 to 5 are one pull request, reviewed by a teammate before merging. Tasks 6 and 7 are done by Kerem at release.
+- `VITE_GIS_API_BASE_URL` and `VITE_API_BASE_URL` must name the same address, because the cookie belongs to one host.
 - Work in `frontend/` only, except Task 7. Branch: `feat/web-auth`.
 - No new dependencies.
 - Imports use `.ts` / `.tsx` endings. Pure modules do not read `import.meta.env`. No enums and no constructor parameter properties.
@@ -93,7 +96,7 @@ for (const bad of [null, '', 'map', '//evil.example', '/\\evil.example', 'https:
 
 ### Task 2: API calls with the session cookie
 
-**Files:** Create `src/services/apiFetch.ts`, `src/services/authService.ts`, `scripts/test_auth_service.js`; modify the map request code, `src/services/irrigationService.ts`, `src/services/diagnosticsService.ts`, `package.json`
+**Files:** Create `src/services/apiFetch.ts`, `src/services/authService.ts`, `scripts/test_auth_service.js`; modify `src/services/farmMapService.ts`, `src/services/irrigationService.ts`, `src/services/diagnosticsService.ts`, `package.json`
 
 **Interfaces:**
 - Produces: `apiFetch: typeof fetch`; `onSessionEnded(listener: () => void): () => void`.
@@ -108,7 +111,7 @@ for (const bad of [null, '', 'map', '//evil.example', '/\\evil.example', 'https:
   - The existing map, irrigation and advice services use `apiFetch` when no `fetchImpl` is given.
   - `classifyLeafImage` still calls plain `fetch` with no `credentials`.
 - [ ] **Step 2:** Add the script to `test:auth`. Run it. Expected: FAIL.
-- [ ] **Step 3:** Implement. Change only the default `fetchImpl` in the three services. `authService` sends credentials itself and does not use `apiFetch`.
+- [ ] **Step 3:** Implement. Change only the default `fetchImpl` in the three services: four functions in `farmMapService.ts`, `requestJson` in `irrigationService.ts`, and `resolveBackendAdvisory` in `diagnosticsService.ts`. `authService` sends credentials itself and does not use `apiFetch`.
 - [ ] **Step 4:** Run `npm test`. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(auth): send the session cookie with API calls`
 
@@ -150,11 +153,12 @@ Needs the backend's new CORS settings to work locally. Until then, use `sample` 
 - [ ] **Step 2:** Add that option to the existing diagnosis function, default `true`. The page passes `true` only for `authenticated`.
 - [ ] **Step 3:** In the map and water pages, replace the configured mode with `resolveDataMode(...)`. For `wait`, show the existing loading state. Pass the resolved config to every child; `IrrigationControlCard` and `ParcelTelemetryChart` fall back to a default config if none is given.
 - [ ] **Step 4:** Set `key={session.user?.id ?? 'demo'}` on `LoadedFieldMap`, and include the same value in the `WaterDashboard` key. This is required: `useFarmMapData` keeps the previous parcels while loading and after errors. `expired` keeps `user`, so the key does not change and unsaved drawings survive.
-- [ ] **Step 5:** Signing in again from an expired session must not lose the drawing. On the map and water pages, make the banner's sign-in link open in a new tab, and refresh the session when the window gets focus while `expired`. If a different user signed in, the key changes and the page resets.
+- [ ] **Step 5:** Signing in again from an expired session must not lose the drawing. On the map and water pages, make the banner's sign-in link open in a new tab, and refresh the session when the window gets focus while `expired`. If the refresh still finds no user, stay `expired`. If a different user signed in, the key changes and the page resets.
 - [ ] **Step 6:** Check by hand with two accounts:
   - A signs out, B signs in: no parcel of A appears at any moment.
   - Draw a parcel, delete the cookie, save: the banner appears and the drawing stays. Sign in in the new tab, return, save: it works.
-  - Stop the API and refresh the map while signed in: an error appears and no sample data is added.
+  - Stop the API and press the map's own refresh button while signed in: an error appears and no sample data is added.
+  - With the API still stopped, reload the browser page: the state is `unavailable`, so the demo appears together with the notice that accounts cannot be reached.
 - [ ] **Step 7:** Run all checks. Commit: `feat(auth): use the demo only when signed out`
 
 ### Task 5: Create a field
@@ -186,7 +190,7 @@ mergeFieldOptions(fields: FarmField[], loaded: { id: string; name: string }[]): 
   - After saving, go to `/fields/{id}/parcels`.
   - "New field" is also available when fields exist.
 - [ ] **Step 5:** Load the selected field with `getField` and draw its outline as a non-clickable dashed line under the parcels, and fit the map to it when it has no parcels.
-- [ ] **Step 6:** When a parcel save fails with 400, 409 or 422, show the server's `detail` or `message` instead of "HTTP 422". Otherwise a user who draws outside the field cannot tell what went wrong.
+- [ ] **Step 6:** When a parcel save fails with 400, 409 or 422, show the server's `detail` or `message` instead of "HTTP 422". `requestParcels` in `farmMapService.ts` is the one place to change. Otherwise a user who draws outside the field cannot tell what went wrong.
 - [ ] **Step 7:** Check by hand with a new account: create a field, add a parcel, refresh, open its water page. Then draw a parcel outside the field and read the message.
 - [ ] **Step 8:** Run all checks. Commit: `feat(map): create a field from the map`
 
