@@ -64,6 +64,10 @@ function FieldMapView({
   const menuRef = useRef<HTMLDetailsElement>(null);
   usePageTitle('Field map');
 
+  // Where changes are written: only a map that shows sample data keeps them local.
+  const { apiBaseUrl, mode: configuredMode } = config ?? configuration.config ?? { apiBaseUrl: 'http://localhost:5051', mode: 'auto' };
+  const writeMode: GisDataMode = data?.source === 'sample' ? 'sample' : configuredMode;
+
   // Vector drawing & spatial CRUD state machine for TODO-208 and TODO-209
   const [drawnParcels, setDrawnParcels] = useState<GeoJSON.Feature<GeoJSON.Polygon>[]>([]);
   const [parcelOverrides, setParcelOverrides] = useState<Record<string, Partial<ParcelFormData>>>({});
@@ -220,16 +224,10 @@ function FieldMapView({
     if (isSaving) return;
     setIsSaving(true);
     try {
-      const effectiveConfig = config ?? configuration.config ?? {
-        apiBaseUrl: 'http://localhost:5051',
-        parcelsPath: '/api/v1/spatial/geojson/parcels',
-        mode: 'auto',
-      };
-      const writeMode: GisDataMode = data?.source === 'sample' ? 'sample' : effectiveConfig.mode;
       const isLocalOnly = writeMode === 'sample';
 
       await deleteParcelBoundary({
-        apiBaseUrl: effectiveConfig.apiBaseUrl,
+        apiBaseUrl,
         mode: writeMode,
         parcelId: targetId,
       });
@@ -373,15 +371,9 @@ function FieldMapView({
     storedFeature: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>,
     geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon,
   ) => {
-    const effectiveConfig = config ?? configuration.config ?? {
-      apiBaseUrl: 'http://localhost:5051',
-      parcelsPath: '/api/v1/spatial/geojson/parcels',
-      mode: 'auto',
-    };
-    const writeMode: GisDataMode = data?.source === 'sample' ? 'sample' : effectiveConfig.mode;
     const request = buildShapeSaveRequest(storedFeature, geometry);
     try {
-      await updateParcelMetadata({ apiBaseUrl: effectiveConfig.apiBaseUrl, mode: writeMode, ...request });
+      await updateParcelMetadata({ apiBaseUrl, mode: writeMode, ...request });
       setFeedbackNotice({
         type: 'success',
         message: writeMode === 'sample' ? 'Parcel shape updated locally (sample data).' : 'Parcel shape updated.',
@@ -412,17 +404,11 @@ function FieldMapView({
     if (isSaving) return;
     setIsSaving(true);
     try {
-      const effectiveConfig = config ?? configuration.config ?? {
-        apiBaseUrl: 'http://localhost:5051',
-        parcelsPath: '/api/v1/spatial/geojson/parcels',
-        mode: 'auto',
-      };
-      const writeMode: GisDataMode = data?.source === 'sample' ? 'sample' : effectiveConfig.mode;
       const isLocalOnly = writeMode === 'sample';
 
       if (drawerMode === 'create' && pendingParcel) {
         const saved = await saveParcel({
-          apiBaseUrl: effectiveConfig.apiBaseUrl,
+          apiBaseUrl,
           mode: writeMode,
           parcel: formData,
           geometry: pendingParcel.feature.geometry,
@@ -453,7 +439,7 @@ function FieldMapView({
         const areaHa = drawerMetrics?.areaHa ?? currentParcel.properties?.area_hectares ?? 0;
 
         await updateParcelMetadata({
-          apiBaseUrl: effectiveConfig.apiBaseUrl,
+          apiBaseUrl,
           mode: writeMode,
           parcelId: targetId,
           data: formData,

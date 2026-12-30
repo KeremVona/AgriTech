@@ -49,13 +49,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** old and new form, payload and drawer functions compared on 168,076 inputs (every mix of 7 values in the 5 crop fields and the 5 soil fields), plus the 2,520 service cases: identical. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-03: The "where do writes go" rule is copied three times
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/pages/FieldMapPage.tsx`: `deleteParcel`, `persistShape`, `handleDrawerSave`
 - **Impact:** High
 - **Risk:** Low
 - **Evidence:** Three identical blocks build `effectiveConfig` (with a hard-coded fallback URL) and `writeMode`. This rule decides whether a user's change reaches the server or stays local.
 - **Proposed Refactor:** Compute `apiBaseUrl` and `writeMode` once in the component.
 - **Verification Plan:** types, lint, build, browser create/edit/delete/reshape in API and sample modes.
+- **Files changed:** `frontend/src/pages/FieldMapPage.tsx`. 3 copies → 1.
+- **Verified:** scripted Chrome run compared with the original build: create, edit, drag and delete send the same requests with the same bodies and show the same notices, with a working and a failing server, and in sample mode. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-04: Types files import the helpers that import them (5 circular imports)
 - **Status:** `[ ] Pending`
