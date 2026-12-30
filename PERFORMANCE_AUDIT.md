@@ -31,7 +31,7 @@ Measured with headless Chrome against a production build served locally with gzi
 
 ## Result
 
-PERF-01 to PERF-09 are done, one commit each. PERF-10 and PERF-11 wait for approval.
+PERF-01 to PERF-09 are done, one commit each. PERF-10 was rejected and PERF-11 is postponed by the owner.
 
 | What | Before | After |
 |---|---|---|
@@ -153,7 +153,7 @@ PERF-01 to PERF-09 are done, one commit each. PERF-10 and PERF-11 wait for appro
 - **Note:** some earlier timing runs stalled. The cause was the test setup (faked map tiles in headless Chrome), not the app: the stall also happened before this change, and 36 loads without faked tiles had none.
 
 ### PERF-10: Shrink photos in the browser before upload
-- **Status:** `[ ] Deferred (Needs Approval)`
+- **Status:** `[ ] Rejected` (owner decision, 2026-12-30: photos are uploaded as they are)
 - **Location:** `classifyLeafImage` in `frontend/src/services/diagnosticsService.ts`
 - **Impact:** High on a phone connection: photos up to 10 MB are sent as they are. At 750 kbps upload, a 4 MB photo takes about 45 s.
 - **Risk:** High. It changes what the model sees and could change diagnoses.
@@ -162,7 +162,7 @@ PERF-01 to PERF-09 are done, one commit each. PERF-10 and PERF-11 wait for appro
 - **Verification Plan:** Run the external test set with and without the resize and compare accuracy before switching it on.
 
 ### PERF-11: Host the fonts with the site
-- **Status:** `[ ] Deferred (Needs Approval)`
+- **Status:** `[ ] Deferred` (owner decision, 2026-12-30: not yet)
 - **Location:** `frontend/index.html:15-17`, `frontend/src/content/legal.ts:110`
 - **Impact:** Medium. The stylesheet from `fonts.googleapis.com` blocks the first paint and needs a connection to another host.
 - **Risk:** High by the rules of this task: a new dependency (or font files in the repository) and a change to the privacy text.
