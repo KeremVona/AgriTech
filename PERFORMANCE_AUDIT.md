@@ -29,6 +29,22 @@ Measured with headless Chrome against a production build served locally with gzi
 | Label nodes rebuilt over 4 map pans, 100 parcels | 200 |
 | Script time for 200 progression slider inputs | 160 ms |
 
+## Result
+
+PERF-01 to PERF-09 are done, one commit each. PERF-10 and PERF-11 wait for approval.
+
+| What | Before | After |
+|---|---|---|
+| Hero video file | 5.98 MB | 2.29 MB |
+| Leaf images: landing / diagnostics / progression | 617 / 191 / 604 KB | 174 / 35 / 279 KB |
+| Water dashboard usable, slow 4G | 1,877 ms | 1,319 ms |
+| Water dashboard script time, 25 s idle | 141–246 ms | 13–15 ms |
+| Repeat visit to `/diagnostics`, slow 4G | 959 ms, 10 requests | 609 ms, 1 request |
+| `/map` visible, slow 4G | 2,018 ms | 1,628 ms |
+| SVG paths created for 100 parcels | 200 | 100 |
+| Label nodes rebuilt over 4 pans | 200 | 0 |
+| Script time for 200 slider inputs | 189 ms | 106 ms |
+
 ---
 
 ## Findings
@@ -125,13 +141,16 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Result:** script time over 25 s of 5 s polling 206 / 246 → 15 / 13 ms (two runs each, before and after side by side). The first baseline run gave 141 ms. The chart keeps its own 60 s refresh and still follows the page's Refresh button through `refreshToken`. Tests, lint and type check pass.
 
 ### PERF-09: Show the map before the drawing library loads
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/components/FarmMap/FarmMapContainer.tsx:15`, `frontend/src/components/FarmMap/FarmMapDrawingManager.tsx:4`
 - **Impact:** High. Geoman is about half of the map page's JS and `/map` cannot draw anything without it, although drawing is only possible inside a field.
 - **Risk:** Medium. Geoman attaches itself when a map is created, so a late load must attach it to the existing map.
 - **Root Cause:** Static import of the drawing manager.
 - **Proposed Fix:** `React.lazy` for the drawing manager, fetched right after the map mounts. If the map has no Geoman yet, attach it with Geoman's own `L.PM.reInitLayer`. Its stylesheet stays where it is, so the CSS order does not change.
 - **Verification Plan:** Time until the map is visible; draw, edit, move and delete work both on a direct field link and after going from `/map` to a field.
+- **Files changed:** `frontend/src/components/FarmMap/FarmMapContainer.tsx`, `frontend/src/components/FarmMap/FarmMapDrawingManager.tsx`
+- **Result (slow 4G):** map visible about 2,018 → 1,628 ms (−19%; six alternating runs of 3 loads each, no overlap between before and after). JS needed before the map appears 235 → 162 KB; the total is unchanged because the drawing tools follow right after. Corner editing, moving, drawing, discarding and deleting work on a direct field link and after going from `/map` to a field. Pressing Draw before the tools have arrived also works: drawing starts as soon as they do. The page stylesheet is byte-for-byte the same. Tests, lint and type check pass.
+- **Note:** some earlier timing runs stalled. The cause was the test setup (faked map tiles in headless Chrome), not the app: the stall also happened before this change, and 36 loads without faked tiles had none.
 
 ### PERF-10: Shrink photos in the browser before upload
 - **Status:** `[ ] Deferred (Needs Approval)`

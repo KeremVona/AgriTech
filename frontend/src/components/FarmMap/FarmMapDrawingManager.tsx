@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type L from 'leaflet';
+import L from 'leaflet';
 import { useMap } from 'react-leaflet';
 import '@geoman-io/leaflet-geoman-free';
-import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import type { DrawingMode, ParcelMetrics } from '../../types/farmMapDrawing.ts';
 import { calculateParcelMetrics, validateParcelTopology, normalizeClosedRing } from '../../utils/parcelTopology.ts';
 import { extractCoordinates } from '../../utils/drawingState.ts';
@@ -46,6 +45,13 @@ export function FarmMapDrawingManager({
       onPolygonDelete,
     };
   }, [onModeChange, onMetricsUpdate, onKinksChange, onPolygonComplete, onPolygonDelete]);
+
+  // Geoman only hooks into maps and layers created after it loads; attach it to the ones already on screen.
+  useEffect(() => {
+    if ((map as any).pm) return;
+    L.PM.reInitLayer(map as any);
+    map.eachLayer((layer) => L.PM.reInitLayer(layer));
+  }, [map]);
 
   // Global Geoman configuration
   useEffect(() => {

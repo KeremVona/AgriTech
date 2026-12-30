@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { resolveParcelFeatureStyle } from '../../utils/parcelStyling.ts';
 import { ParcelCentroidLabelsLayer } from './ParcelCentroidLabelsLayer.tsx';
@@ -12,10 +12,14 @@ import { FarmMapControls } from './FarmMapControls.tsx';
 import type { BaseLayer, TileStatus } from './FarmMapControls.tsx';
 import { DrawingToolbar } from './DrawingToolbar.tsx';
 import { DrawingLiveAreaBadge } from './DrawingLiveAreaBadge.tsx';
-import { FarmMapDrawingManager } from './FarmMapDrawingManager.tsx';
 import { KinkMarkersLayer } from './KinkMarkersLayer.tsx';
+import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'; // before farmMap.css, which overrides it
 import 'leaflet/dist/leaflet.css';
 import './farmMap.css';
+
+// Geoman is about half of this page's JS and only draws inside a field, so the map must not wait for it.
+const loadDrawingManager = () => import('./FarmMapDrawingManager.tsx');
+const FarmMapDrawingManager = lazy(() => loadDrawingManager().then((module) => ({ default: module.FarmMapDrawingManager })));
 
 const maxZoom = 22;
 const layers = {
@@ -152,6 +156,11 @@ export function FarmMapContainer({
   const [attempt, setAttempt] = useState(0);
   const [fitRequest, setFitRequest] = useState(0);
 
+  // Fetch the drawing tools once the map is up, so they are ready when a field is opened.
+  useEffect(() => {
+    loadDrawingManager().catch(() => {}); // a real failure surfaces when the tools are rendered
+  }, []);
+
   // Drawing state
   const [activeMode, setActiveMode] = useState<DrawingMode>('idle');
   const [metrics, setMetrics] = useState<ParcelMetrics | null>(null);
@@ -269,15 +278,17 @@ export function FarmMapContainer({
         />
         {editable && (
           <>
-            <FarmMapDrawingManager
-              enabled={editable}
-              activeMode={effectiveActiveMode}
-              onModeChange={handleModeChange}
-              onMetricsUpdate={setMetrics}
-              onKinksChange={setKinks}
-              onPolygonComplete={handlePolygonComplete}
-              onPolygonDelete={handlePolygonDelete}
-            />
+            <Suspense fallback={null}>
+              <FarmMapDrawingManager
+                enabled={editable}
+                activeMode={effectiveActiveMode}
+                onModeChange={handleModeChange}
+                onMetricsUpdate={setMetrics}
+                onKinksChange={setKinks}
+                onPolygonComplete={handlePolygonComplete}
+                onPolygonDelete={handlePolygonDelete}
+              />
+            </Suspense>
             <KinkMarkersLayer kinks={effectiveKinks} />
           </>
         )}
