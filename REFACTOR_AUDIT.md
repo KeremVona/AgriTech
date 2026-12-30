@@ -124,13 +124,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verification Plan:** check each new statement against the code.
 
 ### DEBT-10: Small leftovers: duplicate view-mode types and a misplaced comment
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `DiseaseProgressionViewer.tsx:39-40`, `DiseaseProgressionViewer/types.ts:11`, `utils/timelapseRecorder.ts:131`
 - **Impact:** Low
 - **Risk:** Low
 - **Evidence:** `TrajectoryViewMode` is declared twice; `FoliarViewMode` is a copy of `ProgressionViewMode`; `ComparisonMode` is never used. The comment "Wrap recording execution in Promise" sits above unrelated code.
 - **Proposed Refactor:** Use the types from `types.ts`, delete the copies, the unused type and the comment.
 - **Verification Plan:** repo search, types, `test:canvas`, `test:assembly`, build.
+- **Files changed:** `DiseaseProgressionViewer.tsx`, `DiseaseProgressionViewer/types.ts`, `utils/timelapseRecorder.ts`.
+- **Verified:** search finds no use of the removed names. Types and one comment only; scripted Chrome studio run is identical to the original build. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-11: `FieldMapPage` does too many jobs
 - **Status:** `[ ] Deferred (Needs Approval)`

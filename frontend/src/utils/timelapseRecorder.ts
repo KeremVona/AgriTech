@@ -123,7 +123,6 @@ export async function recordProgressionTimelapse(
   const totalFrames = Math.round((totalDurationMs / 1000) * fps);
   const frameIntervalMs = totalDurationMs / totalFrames;
 
-  // Wrap recording execution in Promise
   // The canvas capture keeps producing frames until its tracks are stopped.
   const stopCapture = () => stream.getTracks().forEach((track) => track.stop());
 

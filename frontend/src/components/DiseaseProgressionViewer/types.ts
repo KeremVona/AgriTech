@@ -8,8 +8,6 @@ export type ProgressionViewMode = 'rgb' | 'attention' | 'mask';
 
 export type TrajectoryViewMode = 'untreated' | 'treated' | 'split';
 
-export type ComparisonMode = 'single' | 'split' | 'overlay';
-
 export interface TextureSources {
   stage0: string;
   stage1: string;

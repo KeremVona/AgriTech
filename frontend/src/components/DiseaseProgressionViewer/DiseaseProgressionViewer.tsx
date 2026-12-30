@@ -29,15 +29,13 @@ import {
 } from '../../utils/timelapseRecorder.ts';
 import { useProgressionData } from '../../hooks/useProgressionData.ts';
 import type { ProgressionStage } from '../../types/progression.ts';
+import type { ProgressionViewMode, TrajectoryViewMode } from './types.ts';
 import { ProgressionShaderRenderer } from './ProgressionShaderRenderer.ts';
 import { CompareHealthyToggle } from './CompareHealthyToggle.tsx';
 import { AgronomicTimelineSlider } from './AgronomicTimelineSlider.tsx';
 import { LeafHotspotOverlay } from './LeafHotspotOverlay.tsx';
 import { StudioInspectorRail } from './StudioInspectorRail.tsx';
 import { DiagnosticPdfReportModal } from './DiagnosticPdfReportModal.tsx';
-
-export type TrajectoryViewMode = 'treated' | 'untreated' | 'split';
-export type FoliarViewMode = 'rgb' | 'attention' | 'mask';
 
 export interface DiseaseProgressionViewerProps {
   cropId?: SupportedCropId;
@@ -70,7 +68,7 @@ export const DiseaseProgressionViewer: React.FC<DiseaseProgressionViewerProps> =
   const [keepSpraying, setKeepSpraying] = useState<boolean>(false);
 
   // Foliar Viewport Modes
-  const [viewMode, setViewMode] = useState<FoliarViewMode>('rgb');
+  const [viewMode, setViewMode] = useState<ProgressionViewMode>('rgb');
   const [splitEnabled, setSplitEnabled] = useState<boolean>(false);
   const [splitPosition, setSplitPosition] = useState<number>(0.5);
 
@@ -386,7 +384,7 @@ export const DiseaseProgressionViewer: React.FC<DiseaseProgressionViewerProps> =
   const tooLate = treatmentActive && efficacyResult.windowTier === 'terminal';
   const treatedNow = treatmentActive && isPostTreatment && trajectoryView !== 'untreated';
 
-  const VIEW_MODES: { id: FoliarViewMode; label: string; title: string }[] = [
+  const VIEW_MODES: { id: ProgressionViewMode; label: string; title: string }[] = [
     { id: 'rgb', label: 'Photo', title: 'The leaf as it looks' },
     { id: 'attention', label: 'Heatmap', title: 'Colours where the picture changes between stages' },
     { id: 'mask', label: 'Changes', title: 'Black-and-white map of what changes between stages' },
