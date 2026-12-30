@@ -46,13 +46,15 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Command:** `ffmpeg -i landing-hero.mp4 -an -c:v libx264 -preset slow -crf 29 -pix_fmt yuv420p -movflags +faststart out.mp4`
 
 ### PERF-02: Load the water chart library after the water page
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/pages/ParcelIrrigationPage.tsx:8` (static import), `frontend/src/components/Irrigation/ParcelTelemetryChart.tsx:2`
 - **Impact:** High. The page chunk is 436 KB (126 KB gzip), nearly all Recharts and its dependencies. The water budget and the valve controls cannot appear until it is downloaded and run.
 - **Risk:** Low
 - **Root Cause:** The chart is statically imported by the page, so the parts that need no chart wait for it.
 - **Proposed Fix:** `React.lazy` for `ParcelTelemetryChart`, with a placeholder of the same height.
 - **Verification Plan:** Page chunk size; time until the page and the chart are visible on slow 4G.
+- **Files changed:** `frontend/src/pages/ParcelIrrigationPage.tsx`
+- **Result (slow 4G, median of 3):** page usable 1,877 → 1,319 ms (−30%). The page chunk went from 436 KB to 41 KB; Recharts is its own 395 KB chunk. The chart itself appears about 80 ms later (2,038 → 2,116 ms) because it now needs its own request. Tests, lint and type check pass.
 
 ### PERF-03: Let browsers cache the built files
 - **Status:** `[ ] Pending`

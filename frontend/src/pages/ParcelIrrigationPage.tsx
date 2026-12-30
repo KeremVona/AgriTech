@@ -1,11 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { DeficitGauge } from '../components/Irrigation/DeficitGauge.tsx';
 import { DEFAULT_IRRIGATION_CONFIG } from '../components/Irrigation/defaultIrrigationConfig.ts';
 import { ErrorNotice } from '../components/Irrigation/ErrorNotice.tsx';
 import { IrrigationControlCard } from '../components/Irrigation/IrrigationControlCard.tsx';
-import { ParcelTelemetryChart } from '../components/Irrigation/ParcelTelemetryChart.tsx';
 import { AppHeader } from '../components/ui/AppHeader.tsx';
 import { SampleTag } from '../components/Irrigation/SampleTag.tsx';
 import { useNow } from '../hooks/useNow.ts';
@@ -18,6 +17,9 @@ import { combineSources, gaugeSamples } from '../utils/irrigationConfig.ts';
 import type { IrrigationConfig } from '../utils/irrigationConfig.ts';
 import { readDashboardHints } from '../utils/irrigationRoutes.ts';
 import { BUTTON } from '../components/Diagnostics/styles.ts';
+
+// Recharts is most of this page's JS; the water budget and valve controls must not wait for it.
+const ParcelTelemetryChart = lazy(() => import('../components/Irrigation/ParcelTelemetryChart.tsx').then((module) => ({ default: module.ParcelTelemetryChart })));
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
@@ -179,14 +181,23 @@ function WaterDashboard({ parcelId, config, hints, hintsKey }: {
             />
           </section>
           <section aria-labelledby="telemetry-heading" className="min-w-0 rounded-2xl border border-ui-line bg-ui-bg p-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
-            <ParcelTelemetryChart
-              parcelId={parcelId}
-              config={config}
-              hints={hints}
-              onSourceChange={reportChartSource}
-              refreshToken={refreshToken}
-              headingId="telemetry-heading"
-            />
+            <Suspense
+              fallback={
+                <>
+                  <h2 id="telemetry-heading" className="mb-4 flex min-h-13 items-center text-[17px] font-medium text-ui-ink md:min-h-11">Soil moisture</h2>
+                  <div className="h-[260px] animate-pulse rounded-xl bg-ui-warm motion-reduce:animate-none sm:h-[320px]" role="status" aria-label="Loading chart" />
+                </>
+              }
+            >
+              <ParcelTelemetryChart
+                parcelId={parcelId}
+                config={config}
+                hints={hints}
+                onSourceChange={reportChartSource}
+                refreshToken={refreshToken}
+                headingId="telemetry-heading"
+              />
+            </Suspense>
           </section>
         </div>
       </main>
