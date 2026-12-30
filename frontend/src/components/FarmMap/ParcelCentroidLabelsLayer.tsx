@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Marker, useMap } from 'react-leaflet';
 import type { ParcelFeatureCollection } from '../../types/farmMap.ts';
@@ -85,8 +85,10 @@ function escapeHtml(str: unknown): string {
  * - Zoom < 14: Collapsed dot badge (.ag-parcel-dot-badge) indicating spatial parcel center.
  * - A parcel narrower on screen than LABEL_MIN_WIDTH_PX also gets the dot (unless selected),
  *   so neighbouring labels don't overlap on small screens.
+ *
+ * Memoized: every render replaces all label DOM nodes, and the map container re-renders on each tile load.
  */
-export function ParcelCentroidLabelsLayer({
+export const ParcelCentroidLabelsLayer = memo(function ParcelCentroidLabelsLayer({
   collection,
   selectedParcelId,
   onParcelSelect,
@@ -199,4 +201,4 @@ export function ParcelCentroidLabelsLayer({
       })}
     </>
   );
-}
+});

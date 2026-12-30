@@ -92,13 +92,15 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Result:** 200 → 100 SVG paths created to show 100 parcels. In headless Chrome, corner editing, moving, drawing, discarding and deleting give the same results as before the change. Tests, lint and type check pass.
 
 ### PERF-06: Stop rebuilding every parcel label when the map pans
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `ParcelCentroidLabelsLayer` in `frontend/src/components/FarmMap/ParcelCentroidLabelsLayer.tsx:89`
 - **Impact:** Medium. Grows with the number of parcels, during panning.
 - **Risk:** Low
 - **Root Cause:** Tile loading changes `tileStatus` in `FarmMapContainer`, which re-renders the labels. Each render makes a new `L.divIcon` per parcel, and react-leaflet replaces the marker's DOM when the icon object changes.
 - **Proposed Fix:** `React.memo` on the component. Its props are stable while only container state changes.
 - **Verification Plan:** Label nodes rebuilt over 4 pans; labels still change with zoom and selection.
+- **Files changed:** `frontend/src/components/FarmMap/ParcelCentroidLabelsLayer.tsx`
+- **Result (100 parcels):** label nodes rebuilt over 4 pans 200 → 0, created while the map opens 400 → 200. Labels still switch to dots when zoomed out and still show the selection. The map edit test gives the same results. Tests, lint and type check pass.
 
 ### PERF-07: Render the progression page once per slider step
 - **Status:** `[ ] Pending`
