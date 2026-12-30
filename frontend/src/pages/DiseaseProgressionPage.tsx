@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { SupportedCropId } from '../models/agronomicTimelineModel.ts';
 import { DiseaseProgressionViewer } from '../components/DiseaseProgressionViewer/DiseaseProgressionViewer.tsx';
@@ -18,12 +18,18 @@ export function DiseaseProgressionPage() {
   usePageTitle('Disease progression');
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCrop, setSelectedCrop] = useState<SupportedCropId>(() => readProgressionCrop(`?${searchParams.toString()}`) ?? 'tomato');
+  // The viewer owns the timeline position; the page only hands it to the next crop, so dragging must not re-render the page.
+  const progressRef = useRef(0);
+  const [startProgress, setStartProgress] = useState(0);
+  const trackProgress = useCallback((percentage: number) => {
+    progressRef.current = percentage;
+  }, []);
   const selectCrop = (cropId: SupportedCropId) => {
+    if (cropId !== selectedCrop) setStartProgress(progressRef.current);
     setSelectedCrop(cropId);
     setSearchParams({ crop: cropId }, { replace: true });
   };
   const scanDetectable = isScanDetectable(selectedCrop);
-  const [currentProgress, setCurrentProgress] = useState<number>(0);
 
   return (
     <div className="ui-page min-h-screen antialiased">
@@ -65,8 +71,8 @@ export function DiseaseProgressionPage() {
           <DiseaseProgressionViewer
             key={selectedCrop}
             cropId={selectedCrop}
-            initialPercentage={currentProgress}
-            onPercentageChange={setCurrentProgress}
+            initialPercentage={startProgress}
+            onPercentageChange={trackProgress}
           />
         </section>
 

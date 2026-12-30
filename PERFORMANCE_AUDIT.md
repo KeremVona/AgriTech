@@ -103,13 +103,15 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Result (100 parcels):** label nodes rebuilt over 4 pans 200 → 0, created while the map opens 400 → 200. Labels still switch to dots when zoomed out and still show the selection. The map edit test gives the same results. Tests, lint and type check pass.
 
 ### PERF-07: Render the progression page once per slider step
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/pages/DiseaseProgressionPage.tsx:29,81`, `frontend/src/components/DiseaseProgressionViewer/DiseaseProgressionViewer.tsx:116`
 - **Impact:** Medium. Slider dragging is this page's main interaction.
 - **Risk:** Low
 - **Root Cause:** Every step sets state in the viewer and in the page. The page re-renders (crop rail included) and passes the value back as `initialPercentage`; the viewer sees a changed prop and renders a second time. The page only needs the value when the crop changes.
 - **Proposed Fix:** Keep the live value in a ref; copy it to state when another crop is chosen.
 - **Verification Plan:** Script time for 200 inputs; the position is still kept after switching crop.
+- **Files changed:** `frontend/src/pages/DiseaseProgressionPage.tsx`
+- **Result:** script time for 200 slider inputs 189 → 106 ms (−44%; three alternating runs each, 187/190/190 against 98/106/108). The timeline position is still kept after switching crop (42 stays 42). Tests, lint and type check pass.
 
 ### PERF-08: Do not redraw the chart when other water data refreshes
 - **Status:** `[ ] Pending`
