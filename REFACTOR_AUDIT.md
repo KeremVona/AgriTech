@@ -93,13 +93,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** old and new compared on 1,188 id combinations (text, number, missing, empty, both locations): identical. Scripted Chrome create/edit/drag/delete run is identical to the original build. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-07: Production studio code is named "Experimental", with a second set of names and types
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `services/progressionService.ts`, `hooks/useProgressionData.ts`, `types/progression.ts`
 - **Impact:** Medium
 - **Risk:** Medium
 - **Evidence:** Five things have two exported names each, for example `getExperimentalCropProgression` and `getCropProgression`. The file itself calls the second set "canonical production aliases". `ExperimentalCropProgressionData` and `ExperimentalProgressionManifest` are field-for-field copies of `CropProgressionData` and `ProgressionManifest`.
 - **Proposed Refactor:** Keep the production names and the types in `types/progression.ts`; delete the "Experimental" names. One test imports an old name and gets the new one. The `/progression-experimental/` asset folder, the old redirect route and the manifest `version` text are visible outside the code and stay.
 - **Verification Plan:** repo search, `test:crops`, `test:assembly`, types, build, browser studio run.
+- **Files changed:** `frontend/src/services/progressionService.ts`, `frontend/src/hooks/useProgressionData.ts`, `frontend/scripts/test_8crops_expansion.js` (names only, same assertions).
+- **Verified:** manifest, crop lookup and stage lookup compared with the original (1,768 slider positions): identical. Scripted Chrome run over 8 crops × 3 view modes: same page text and same canvas pixels. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-08: Styling code contains a workaround that only serves the test
 - **Status:** `[ ] Pending`

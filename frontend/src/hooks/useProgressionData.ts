@@ -1,19 +1,15 @@
 import { useState, useEffect } from 'react';
 import type { SupportedCropId } from '../models/agronomicTimelineModel.ts';
-import type {
-  ExperimentalCropProgressionData,
-  ExperimentalProgressionManifest,
-} from '../services/progressionService.ts';
-import type { ProgressionStage } from '../types/progression.ts';
+import type { CropProgressionData, ProgressionManifest, ProgressionStage } from '../types/progression.ts';
 import {
-  getExperimentalProgressionManifest,
-  getExperimentalCropProgression,
-  resolveExperimentalStage,
+  getProgressionManifest,
+  getCropProgression,
+  resolveProgressionStage,
 } from '../services/progressionService.ts';
 
-export interface UseExperimentalProgressionDataResult {
-  manifest: ExperimentalProgressionManifest | null;
-  cropData: ExperimentalCropProgressionData | null;
+export interface UseProgressionDataResult {
+  manifest: ProgressionManifest | null;
+  cropData: CropProgressionData | null;
   activeStage: ProgressionStage | null;
   loading: boolean;
   error: Error | null;
@@ -22,12 +18,12 @@ export interface UseExperimentalProgressionDataResult {
 /**
  * Hook to consume 8-crop disease progression assets and active stage.
  */
-export function useExperimentalProgressionData(
+export function useProgressionData(
   selectedCrop: SupportedCropId,
   sliderPercentage: number
-): UseExperimentalProgressionDataResult {
-  const [manifest, setManifest] = useState<ExperimentalProgressionManifest | null>(null);
-  const [cropData, setCropData] = useState<ExperimentalCropProgressionData | null>(null);
+): UseProgressionDataResult {
+  const [manifest, setManifest] = useState<ProgressionManifest | null>(null);
+  const [cropData, setCropData] = useState<CropProgressionData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
   const [prevCrop, setPrevCrop] = useState<SupportedCropId>(selectedCrop);
@@ -42,8 +38,8 @@ export function useExperimentalProgressionData(
     let isMounted = true;
 
     Promise.all([
-      getExperimentalProgressionManifest(),
-      getExperimentalCropProgression(selectedCrop),
+      getProgressionManifest(),
+      getCropProgression(selectedCrop),
     ])
       .then(([loadedManifest, loadedCrop]) => {
         if (isMounted) {
@@ -65,7 +61,7 @@ export function useExperimentalProgressionData(
   }, [selectedCrop]);
 
   const activeStage = cropData
-    ? resolveExperimentalStage(cropData.stages, sliderPercentage)
+    ? resolveProgressionStage(cropData.stages, sliderPercentage)
     : null;
 
   return {
@@ -76,6 +72,3 @@ export function useExperimentalProgressionData(
     error,
   };
 }
-
-export const useProgressionData = useExperimentalProgressionData;
-export type UseProgressionDataResult = UseExperimentalProgressionDataResult;

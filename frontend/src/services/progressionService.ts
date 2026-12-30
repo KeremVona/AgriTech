@@ -1,37 +1,11 @@
 import type { SupportedCropId } from '../models/agronomicTimelineModel.ts';
-import type { ProgressionStage } from '../types/progression.ts';
-
-export interface ExperimentalCropProgressionData {
-  crop_id: SupportedCropId;
-  crop_name: string;
-  scientific_name: string;
-  disease_name: string;
-  pathogen_scientific: string;
-  pathogen_type: string;
-  resolution: {
-    width: number;
-    height: number;
-  };
-  stages: ProgressionStage[];
-}
-
-export interface ExperimentalProgressionManifest {
-  version: string;
-  description: string;
-  asset_spec: {
-    format: string;
-    resolution: string;
-    channels: string;
-    target_size_limit_kb: number;
-  };
-  crops: ExperimentalCropProgressionData[];
-}
+import type { CropProgressionData, ProgressionManifest, ProgressionStage } from '../types/progression.ts';
 
 /**
- * 8-Crop Complete Experimental Manifest.
+ * Complete 8-crop manifest.
  * Guarantees zero downtime and complete offline availability for all 8 priority crops.
  */
-export const EXPERIMENTAL_8CROPS_MANIFEST: ExperimentalProgressionManifest = {
+export const CROP_PROGRESSION_MANIFEST: ProgressionManifest = {
   version: '2.0.0-experimental-8crops',
   description: '8-Crop Precision AgriTech Disease Progression Manifest',
   asset_spec: {
@@ -495,24 +469,24 @@ export const EXPERIMENTAL_8CROPS_MANIFEST: ExperimentalProgressionManifest = {
 /**
  * Returns progression manifest containing all 8 priority crops.
  */
-export async function getExperimentalProgressionManifest(): Promise<ExperimentalProgressionManifest> {
-  return EXPERIMENTAL_8CROPS_MANIFEST;
+export async function getProgressionManifest(): Promise<ProgressionManifest> {
+  return CROP_PROGRESSION_MANIFEST;
 }
 
 /**
  * Retrieves progression data for any of the 8 supported crops.
  */
-export async function getExperimentalCropProgression(
+export async function getCropProgression(
   cropId: SupportedCropId
-): Promise<ExperimentalCropProgressionData | null> {
-  const crop = EXPERIMENTAL_8CROPS_MANIFEST.crops.find((c) => c.crop_id === cropId);
+): Promise<CropProgressionData | null> {
+  const crop = CROP_PROGRESSION_MANIFEST.crops.find((c) => c.crop_id === cropId);
   return crop ?? null;
 }
 
 /**
  * Resolves active progression stage for a given slider percentage.
  */
-export function resolveExperimentalStage(
+export function resolveProgressionStage(
   stages: ProgressionStage[],
   percentage: number
 ): ProgressionStage {
@@ -526,10 +500,3 @@ export function resolveExperimentalStage(
   }
   return stages[stages.length - 1];
 }
-
-// Canonical production aliases
-export const getProgressionManifest = getExperimentalProgressionManifest;
-export const getCropProgression = getExperimentalCropProgression;
-export const resolveProgressionStage = resolveExperimentalStage;
-export const CROP_PROGRESSION_MANIFEST = EXPERIMENTAL_8CROPS_MANIFEST;
-export type CropProgressionManifest = ExperimentalProgressionManifest;

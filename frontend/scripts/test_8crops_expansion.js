@@ -24,8 +24,8 @@ import {
   evaluateYieldRetention,
 } from '../src/models/treatmentBranchingModel.ts';
 import {
-  EXPERIMENTAL_8CROPS_MANIFEST,
-  getExperimentalCropProgression,
+  CROP_PROGRESSION_MANIFEST,
+  getCropProgression,
 } from '../src/services/progressionService.ts';
 import { assembleFieldReportData } from '../src/models/exportReportModel.ts';
 
@@ -174,9 +174,9 @@ console.log('  [✓] Test 3 Passed: 8-crop chemical portfolios (FRAC codes, kick
 // Test 4: Manifest Resolution & Stage Metadata
 // ----------------------------------------------------------------------------
 console.log('  [*] Test 4: Verifying 8-crop experimental manifest...');
-assert.strictEqual(EXPERIMENTAL_8CROPS_MANIFEST.crops.length, 8);
+assert.strictEqual(CROP_PROGRESSION_MANIFEST.crops.length, 8);
 for (const cropId of ALL_8_CROPS) {
-  const crop = await getExperimentalCropProgression(cropId);
+  const crop = await getCropProgression(cropId);
   assert.ok(crop, `Failed to retrieve crop progression for ${cropId}`);
   assert.strictEqual(crop.stages.length, 3);
   assert.strictEqual(crop.resolution.width, 800);
