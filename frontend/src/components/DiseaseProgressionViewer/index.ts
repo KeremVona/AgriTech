@@ -2,12 +2,8 @@ export { DiseaseProgressionViewer } from './DiseaseProgressionViewer.tsx';
 export type { DiseaseProgressionViewerProps } from './DiseaseProgressionViewer.tsx';
 export { ProgressionShaderRenderer, evaluateAttentionColormap } from './ProgressionShaderRenderer.ts';
 export type { TextureSources } from './ProgressionShaderRenderer.ts';
-export { ProgressionSlider } from './ProgressionSlider.tsx';
-export type { ProgressionSliderProps } from './ProgressionSlider.tsx';
 export { CompareHealthyToggle } from './CompareHealthyToggle.tsx';
 export type { CompareHealthyToggleProps } from './CompareHealthyToggle.tsx';
-export { DiagnosticOverlayCard } from './DiagnosticOverlayCard.tsx';
-export type { DiagnosticOverlayCardProps } from './DiagnosticOverlayCard.tsx';
 
 // Task 2 & Task 3 Promoted Studio Inspector Components (SPEC-UI-007)
 export * from './types.ts';

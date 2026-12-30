@@ -71,13 +71,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** madge: 5 circular imports → 0. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-05: Unused files
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `src/App.css`, `src/components/Irrigation/index.ts`, `src/components/DiseaseProgressionViewer/DiagnosticOverlayCard.tsx`, `src/components/DiseaseProgressionViewer/ProgressionSlider.tsx`
 - **Impact:** Medium
 - **Risk:** Low
 - **Evidence:** `App.css` holds one comment and is not imported. The Irrigation index has no importer. The two components (291 lines) appear only in the viewer's `index.ts`, which no app code imports. No test or doc names them.
 - **Proposed Refactor:** Delete the four files and the four matching lines in the viewer's `index.ts`.
 - **Verification Plan:** repo search, `test:assembly`, types, build.
+- **Files changed:** deleted `src/App.css`, `src/components/Irrigation/index.ts`, `DiagnosticOverlayCard.tsx`, `ProgressionSlider.tsx`; 4 lines removed from `DiseaseProgressionViewer/index.ts`.
+- **Verified:** search over all tracked files finds no use outside the deleted files and the viewer index (two mentions of the Irrigation index remain in a historical plan document). All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-06: Parcel ID matching is written out six times
 - **Status:** `[ ] Pending`
