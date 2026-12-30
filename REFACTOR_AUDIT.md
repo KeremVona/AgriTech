@@ -82,13 +82,15 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Verified:** search over all tracked files finds no use outside the deleted files and the viewer index (two mentions of the Irrigation index remain in a historical plan document). All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-06: Parcel ID matching is written out six times
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `pages/FieldMapPage.tsx` (`drawerMetrics`, `handlePolygonDelete`, `handleDrawerSave`), `utils/farmMapPage.ts` (`removeDrawnParcel`, `updateParcelInCollection`)
 - **Impact:** Medium
 - **Risk:** Low
 - **Evidence:** Five copies of "turn `feature.id` and `properties.id` into text and compare with the target", plus a set-based variant in the `collection` memo. The rule exists because IDs can be text or numbers and sit in two places.
 - **Proposed Refactor:** One `matchesParcelId(feature, id)` in `utils/farmMapPage.ts` for the five equal copies. The set-based variant and `applyGeometryOverrides` ask a different question and stay.
 - **Verification Plan:** `test_farm_map_page`, `test_farm_map_crud` (both ID locations and numeric IDs), types, build, browser run.
+- **Files changed:** `frontend/src/utils/farmMapPage.ts`, `frontend/src/pages/FieldMapPage.tsx`. 5 copies → `matchesParcelId`.
+- **Verified:** old and new compared on 1,188 id combinations (text, number, missing, empty, both locations): identical. Scripted Chrome create/edit/drag/delete run is identical to the original build. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-07: Production studio code is named "Experimental", with a second set of names and types
 - **Status:** `[ ] Pending`

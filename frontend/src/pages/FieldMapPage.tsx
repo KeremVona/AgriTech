@@ -21,6 +21,7 @@ import {
   filterParcelsByField,
   formatParcelFeedback,
   getLoadedFields,
+  matchesParcelId,
   mergeDrawnParcels,
   removeDrawnParcel,
   resolveFarmMapConfig,
@@ -139,11 +140,7 @@ function FieldMapView({
     }
     if (drawerMode === 'edit' && selectedParcel) {
       const targetId = String(selectedParcel.properties?.id ?? selectedParcel.id);
-      const currentParcel = activeCollection.features.find((f) => {
-        const fId = f.id !== undefined && f.id !== null ? String(f.id) : null;
-        const pId = f.properties?.id !== undefined && f.properties?.id !== null ? String(f.properties.id) : null;
-        return fId === targetId || pId === targetId;
-      }) ?? selectedParcel;
+      const currentParcel = activeCollection.features.find((f) => matchesParcelId(f, targetId)) ?? selectedParcel;
 
       if (currentParcel?.geometry) {
         let coords: [number, number][] | null = null;
@@ -277,11 +274,7 @@ function FieldMapView({
     const targetStr = String(parcelId);
 
     // Ignore pm:remove events for layers that are not parcels
-    const matchingParcel = activeCollection.features.find((f) => {
-      const fId = f.id !== undefined && f.id !== null ? String(f.id) : null;
-      const pId = f.properties?.id !== undefined && f.properties?.id !== null ? String(f.properties.id) : null;
-      return fId === targetStr || pId === targetStr;
-    });
+    const matchingParcel = activeCollection.features.find((f) => matchesParcelId(f, targetStr));
     if (!matchingParcel) {
       return;
     }
@@ -430,11 +423,7 @@ function FieldMapView({
         setFeedbackNotice(formatParcelFeedback('register', undefined, { localOnly: isLocalOnly }));
       } else if (drawerMode === 'edit' && selectedParcel) {
         const targetId = String(selectedParcel.properties?.id ?? selectedParcel.id);
-        const currentParcel = activeCollection.features.find((f) => {
-          const fId = f.id !== undefined && f.id !== null ? String(f.id) : null;
-          const pId = f.properties?.id !== undefined && f.properties?.id !== null ? String(f.properties.id) : null;
-          return fId === targetId || pId === targetId;
-        }) ?? selectedParcel;
+        const currentParcel = activeCollection.features.find((f) => matchesParcelId(f, targetId)) ?? selectedParcel;
         const currentGeometry = currentParcel.geometry;
         const areaHa = drawerMetrics?.areaHa ?? currentParcel.properties?.area_hectares ?? 0;
 

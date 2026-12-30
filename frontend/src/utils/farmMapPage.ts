@@ -40,6 +40,12 @@ export function filterParcelsByField(collection: ParcelFeatureCollection, fieldI
   };
 }
 
+/** A parcel's id can be text or a number, and sit on the feature or in its properties. */
+export function matchesParcelId(feature: GeoJSON.Feature, parcelId: string | number): boolean {
+  const target = String(parcelId);
+  return [feature.id, feature.properties?.id].some((id) => id !== undefined && id !== null && String(id) === target);
+}
+
 /**
  * Merges locally drawn vector parcels into an existing feature collection.
  * When fieldId is provided, filters drawn parcels to preserve matching or unassigned parcels.
@@ -76,12 +82,7 @@ export function removeDrawnParcel(
   if (!drawnParcels || drawnParcels.length === 0) {
     return [];
   }
-  const targetIdStr = String(parcelId);
-  return drawnParcels.filter((p) => {
-    const pId = p.id !== undefined && p.id !== null ? String(p.id) : null;
-    const propId = p.properties?.id !== undefined && p.properties?.id !== null ? String(p.properties.id) : null;
-    return pId !== targetIdStr && propId !== targetIdStr;
-  });
+  return drawnParcels.filter((p) => !matchesParcelId(p, parcelId));
 }
 
 /**
@@ -122,11 +123,8 @@ export function updateParcelInCollection(
   if (!collection || !collection.features) {
     return collection;
   }
-  const targetId = String(parcelId);
   const updatedFeatures = collection.features.map((feature) => {
-    const featId = feature.id !== undefined && feature.id !== null ? String(feature.id) : null;
-    const propId = feature.properties?.id !== undefined && feature.properties?.id !== null ? String(feature.properties.id) : null;
-    if (featId !== targetId && propId !== targetId) {
+    if (!matchesParcelId(feature, parcelId)) {
       return feature;
     }
 
