@@ -49,7 +49,7 @@ const images = [
   ...[...landingSource.matchAll(/["`](\/progression-experimental\/[^"`$]+\.webp)["`]/g)].map((match) => match[1]),
 ];
 for (const crop of ['potato_stage0_healthy', 'potato_stage1_early', 'potato_stage2_severe']) {
-  images.push(`/progression-experimental/potato/${crop}.webp`);
+  images.push(`/progression-experimental/thumbs/${crop}.webp`);
 }
 for (const image of images) assert.ok(existsSync(`${root}public${image}`), `${image} exists in public/`);
 assert.ok(existsSync(`${root}public${HERO_VIDEO_SRC}`), `${HERO_VIDEO_SRC} exists in public/`);

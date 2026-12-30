@@ -98,7 +98,7 @@ export const CompactCropSelectorRail: React.FC<CompactCropSelectorRailProps> = (
                 <span aria-hidden="true" title="Also detected by leaf diagnostics" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-ui-accent" />
               )}
               <img
-                src={`/progression-experimental/${crop.id}/${crop.id}_stage0_healthy.webp`}
+                src={`/progression-experimental/thumbs/${crop.id}_stage0_healthy.webp`}
                 alt=""
                 loading="lazy"
                 className="h-12 w-12 object-contain"

@@ -28,7 +28,7 @@ export function SamplePicker({
             >
               <span className="flex h-28 w-full items-center justify-center bg-ui-bg sm:h-32">
                 {preset.sampleImageUrl && (
-                  <img src={preset.sampleImageUrl} alt="" loading="lazy" className="h-[85%] w-[85%] object-contain transition-transform duration-200 group-hover:scale-105" />
+                  <img src={preset.sampleImageUrl.replace(/[^/]+\/([^/]+)$/, 'thumbs/$1')} alt="" loading="lazy" className="h-[85%] w-[85%] object-contain transition-transform duration-200 group-hover:scale-105" />
                 )}
               </span>
               <span className="border-t border-ui-line px-3 py-2.5">

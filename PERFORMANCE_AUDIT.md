@@ -69,13 +69,16 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Trade-off:** a replaced image or video under the same name can take up to a day to reach returning visitors. Rename the file to show it at once. PERF-01 itself is not affected (browsers have no long-lived copy yet).
 
 ### PERF-04: Use small leaf thumbnails where leaves are shown small
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/src/components/Landing/landingContent.ts:126`, `frontend/src/components/Landing/FeaturePreviews.tsx:92`, `frontend/src/components/Diagnostics/SamplePicker.tsx:31`, `frontend/src/components/DiseaseProgressionViewer/CompactCropSelectorRail.tsx:101`
 - **Impact:** Medium. 800×800 images (18–89 KB each) are shown at 48–128 px. That is most of the image weight on three pages.
 - **Risk:** Low
 - **Root Cause:** The studio's full-size textures are reused as thumbnails.
 - **Proposed Fix:** 256×256 WebP copies in `public/progression-experimental/thumbs/`, used only at these four places. Large views keep the originals.
 - **Verification Plan:** Image KB per page, no broken images, a chosen sample still opens the full-size photo, asset test covers the new files.
+- **Files changed:** 24 new files in `frontend/public/progression-experimental/thumbs/`, `landingContent.ts`, `FeaturePreviews.tsx`, `SamplePicker.tsx`, `CompactCropSelectorRail.tsx`, and the tests `scripts/verify_assets.js` (every stage picture must have a thumbnail) and `scripts/test_landing_content.js`
+- **Result:** leaf images on the landing page 617 → 174 KB, `/diagnostics` 191 → 35 KB, `/disease-progression` 604 → 279 KB. No broken images; choosing a sample still opens the full-size photo. Tests, lint and type check pass.
+- **New crops:** resize each `*_stage*` picture to 256×256 WebP (quality 82) into `thumbs/`. The asset test fails if one is missing.
 
 ### PERF-05: Build each parcel once when the map opens
 - **Status:** `[ ] Pending`

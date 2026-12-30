@@ -35,6 +35,13 @@ console.log('--- Verifying referenced Disease Progression assets ---');
 const failures = [];
 if (referenced.size === 0) failures.push('No /progression-experimental/ asset references found in src/ (pattern out of date?).');
 
+// Small views build thumbnail paths at run time, so every stage picture must have its 256px copy.
+for (const crop of fs.readdirSync(path.join(PUBLIC_DIR, 'progression-experimental')).filter((name) => name !== 'thumbs')) {
+  for (const file of fs.readdirSync(path.join(PUBLIC_DIR, 'progression-experimental', crop))) {
+    if (!file.includes('_mask')) referenced.add(`/progression-experimental/thumbs/${file}`);
+  }
+}
+
 for (const assetPath of [...referenced].sort()) {
   const filePath = path.join(PUBLIC_DIR, assetPath);
   if (!fs.existsSync(filePath)) {

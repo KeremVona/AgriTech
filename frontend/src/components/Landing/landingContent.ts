@@ -124,8 +124,8 @@ export interface Crop {
 }
 
 const leaf = (crop: string) => ({
-  healthy: `/progression-experimental/${crop}/${crop}_stage0_healthy.webp`,
-  severe: `/progression-experimental/${crop}/${crop}_stage2_severe.webp`,
+  healthy: `/progression-experimental/thumbs/${crop}_stage0_healthy.webp`,
+  severe: `/progression-experimental/thumbs/${crop}_stage2_severe.webp`,
 });
 
 /** Mirrors `SUPPORTED_CLASSES` in `ml-service/advisory.py` (33 classes: 7 healthy + 26 conditions). */

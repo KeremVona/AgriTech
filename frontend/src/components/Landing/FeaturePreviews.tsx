@@ -89,7 +89,7 @@ function ProgressionPreview() {
         <div className="grid flex-1 grid-cols-3 gap-2">
           {stages.map((stage) => (
             <div key={stage.file} className="flex flex-col items-center justify-center rounded-lg bg-ui-warm">
-              <img src={`/progression-experimental/potato/${stage.file}.webp`} alt="" loading="lazy" className="h-20 w-auto object-contain sm:h-24" />
+              <img src={`/progression-experimental/thumbs/${stage.file}.webp`} alt="" loading="lazy" className="h-20 w-auto object-contain sm:h-24" />
               <span className="mt-1 text-[11px] text-ui-ink-2">{stage.label}</span>
             </div>
           ))}
