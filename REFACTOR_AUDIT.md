@@ -24,6 +24,20 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 
 ---
 
+## Final state
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Tests | `npm test` | exit 0 |
+| Lint | `npm run lint` | exit 0 |
+| Types + build | `npm run build` | exit 0 |
+| Circular imports | madge | 0 (was 5) |
+| Behaviour | scripted Chrome, new build against original | same in all 5 flows: map writes (API mode), map drawing on two routes, studio, map outlines |
+
+10 items done, 3 deferred, 0 reverted, 3 existing bugs logged at the end of this file.
+
+---
+
 ## Findings
 
 ### DEBT-01: Request, timeout and cancel code is copied four times in the parcel service
@@ -122,7 +136,7 @@ Static tools (run from outside the project, nothing installed in it): knip for u
 - **Evidence:** It lists a Three.js 3D plant explorer and a regional risk map; neither exists in `src` or `package.json`. It says soils are Clay / Loam / Sandy Loam / Silt Loam (code: Sand / Sandy Loam / Silt / Clay), crop cards show emoji and family badges (they show a colour dot and a name), labels look like `🍅 Tomato • North Field (1.45 ha)` (code: `North Field · Tomato`), the selected class is `farm-map-parcel-selected` (code: `ag-parcel-polygon-selected`), delete is "instant" (it asks first), and Geoman is in the page chunk (it is separate).
 - **Proposed Refactor:** Correct those statements only. No rewrite.
 - **Verification Plan:** check each new statement against the code.
-- **Files changed:** `frontend/README.md` (11 statements).
+- **Files changed:** `frontend/README.md` (10 places).
 - **Verified:** each new statement checked against the code; the backend irrigation paths were matched to the controller routes (response shapes were not compared). "3D explorer" and "risk engine" are now marked as planned, as in the project design documents. All 29 test scripts, oxlint, `tsc -b` and `vite build` pass.
 
 ### DEBT-10: Small leftovers: duplicate view-mode types and a misplaced comment
