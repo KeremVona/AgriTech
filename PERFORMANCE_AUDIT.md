@@ -57,13 +57,16 @@ Measured with headless Chrome against a production build served locally with gzi
 - **Result (slow 4G, median of 3):** page usable 1,877 → 1,319 ms (−30%). The page chunk went from 436 KB to 41 KB; Recharts is its own 395 KB chunk. The chart itself appears about 80 ms later (2,038 → 2,116 ms) because it now needs its own request. Tests, lint and type check pass.
 
 ### PERF-03: Let browsers cache the built files
-- **Status:** `[ ] Pending`
+- **Status:** `[x] Done`
 - **Location:** `frontend/public/` (no `_headers` file)
 - **Impact:** High for returning visitors and every full page load. `curl -I https://sagrim.com/assets/index-*.js` returns `Cache-Control: public,max-age=0,must-revalidate`, so each JS, CSS, image and video file costs a round trip even when unchanged.
 - **Risk:** Low
 - **Root Cause:** Netlify's default. Files in `/assets/` have a content hash in the name and never change.
 - **Proposed Fix:** A `_headers` file: one week for `/assets/*`, one day for the unhashed images and video. Not one year: `_redirects` answers a missing chunk with `index.html` and status 200, and a browser would keep that wrong answer for as long as we allow.
 - **Verification Plan:** File is in `dist/`, Netlify's own parser accepts it, repeat-visit time with these headers applied.
+- **Files changed:** `frontend/public/_headers` (new)
+- **Result (slow 4G, median of 3, `/diagnostics`):** second visit 959 → 609 ms, requests to the server 10 → 1. Netlify's own `@netlify/headers-parser` reads the three rules without errors and the file is in `dist/`. This was tested with a local server that sends the same headers; check once on the live site after the deploy with `curl -I https://sagrim.com/assets/<file>.js`.
+- **Trade-off:** a replaced image or video under the same name can take up to a day to reach returning visitors. Rename the file to show it at once. PERF-01 itself is not affected (browsers have no long-lived copy yet).
 
 ### PERF-04: Use small leaf thumbnails where leaves are shown small
 - **Status:** `[ ] Pending`

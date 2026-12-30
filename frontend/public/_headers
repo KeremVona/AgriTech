@@ -1,0 +1,10 @@
+# Netlify's default makes browsers re-check every file on every load.
+# One week, not one year: a missing chunk is answered with index.html (see _redirects), and that wrong answer must expire.
+/assets/*
+  Cache-Control: public, max-age=604800
+
+# These names have no content hash: a replaced file reaches returning visitors within a day.
+/media/*
+  Cache-Control: public, max-age=86400
+/progression-experimental/*
+  Cache-Control: public, max-age=86400
